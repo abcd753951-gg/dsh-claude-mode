@@ -899,6 +899,119 @@ html[data-ccm-dedupe-unpin] [data-ccm-quiet-unpin]:focus {
 }
 
 /* ------------------------------------------------------------------ */
+/* Left rail: every panel on one screen                                */
+/* ------------------------------------------------------------------ */
+/* The Host stacks one labelled row per panel (32px + 2px). This install
+   registers 22 panels, so the rail measured 746px inside a 264px column:
+   工作区 and the session list fell below the fold and the whole sidebar had
+   to be scrolled to reach a panel. The grid below keeps every panel on one
+   screen; the collapsed rail is the Host own design and gets its geometry
+   back. Both rules are inert until 046-rail.js raises their html flag. */
+html[data-ccm-rail-grid] [class*="panelList"] {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, 36px) !important;
+  justify-content: start !important;
+  align-content: start !important;
+  gap: 4px !important;
+}
+html[data-ccm-rail-grid] [class*="panelEntry"] {
+  width: 36px;
+  height: 36px;
+  border-inline: 0 !important;
+}
+html[data-ccm-rail-grid] [class*="panelRow"] {
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border-inline: 0 !important;
+  justify-content: center !important;
+}
+/* In a 36px cell the wide row prints nothing else: the label, the trailing
+   count and the hover unpin button do not fit, and the row title names the
+   panel instead. Unpinning keeps one door — the pin switch in the More menu —
+   so a stray click cannot fold a panel out of sight. */
+html[data-ccm-rail-grid] [class*="panelTitle"],
+html[data-ccm-rail-grid] [class*="panelTrailing"],
+html[data-ccm-rail-grid] [class*="panelUnpin"],
+html[data-ccm-rail-grid] [data-ccm-quiet-unpin] { display: none !important; }
+html[data-ccm-rail-grid] [class*="moreAnchor"] {
+  display: block !important;
+  width: 36px;
+  height: 36px;
+}
+html[data-ccm-rail-grid] [class*="collapsed"] [class*="panelList"] {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+/* The Windows titlebar rail collapses to its menu chip; the Host hides the
+   panel list there. Keep that hidden state instead of forcing it back open. */
+html[data-windows-titlebar][data-ccm-rail-grid] [class*="collapsed"] [class*="panelList"] {
+  display: none !important;
+}
+/* A folded panel leaves no trace in the rail; the count on the More launcher
+   is the only sign that the registry is bigger than the rail. */
+html[data-ccm-rail-badge] [data-ccm-rail-more] { position: relative; }
+html[data-ccm-rail-badge] [data-ccm-rail-hidden]::after {
+  content: attr(data-ccm-rail-hidden);
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-on-brand, #fff);
+  font-size: 10px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Session list on a time axis                                         */
+/* ------------------------------------------------------------------ */
+/* In the Host's flat, newest-first list each row carries its relative time
+   but no section: the same 160 Sessions sit in one column, pinned first, and
+   read as a single undifferentiated pile. ChatGPT splits that pile by day, so
+   this install captions the first row of each section. 047-timeline.js stamps
+   the rows; the caption is a pseudo-element, so the list keeps its own DOM and
+   React keeps ownership of every node. */
+/* Keep the caption outside both the HoverCard and the 32px clickable row.
+   A shared list parent uses the same geometry directly on its row. */
+[data-sidebar-list-area] [data-ccm-tl-head] {
+  position: relative;
+  margin-top: 24px;
+}
+[data-sidebar-list-area] [data-ccm-tl-head]:first-child {
+  margin-top: 22px;
+}
+[data-ccm-tl-head]:not([data-ccm-tl-self][class*="dropBefore"])::before {
+  content: attr(data-ccm-tl-label);
+  position: absolute;
+  top: -20px;
+  inset-inline: var(--dsh-sidebar-row-padding, 12px);
+  height: 18px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--dsw-alias-label-tertiary);
+  pointer-events: none;
+}
+[data-ccm-tl-head][data-ccm-tl-self]:not([class*="dropBefore"])::before {
+  inset-inline-start: calc(var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 0px));
+}
+
+/* ------------------------------------------------------------------ */
 /* Motion                                                              */
 /* ------------------------------------------------------------------ */
 @keyframes ccm-fade-in { from { opacity: 0; } to { opacity: 1; } }

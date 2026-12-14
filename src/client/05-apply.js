@@ -10,7 +10,9 @@
  *   5. a full-screen command palette overlay,
  *   6. a keyboard-shortcut sheet overlay,
  *   7. a sidebar plugin-icon manager (fold/unfold panel icons in the sidebar More menu),
- *   8. a Settings section with its nav icon.
+ *   8. a Settings section with its nav icon,
+ *   9. a left-rail layer that keeps every plugin panel on one screen and
+ *      marks panels the Host folded into its More menu.
  *
  * Nothing here edits host files, replaces the app root, or reads another
  * plugin's DOM. Every registration is owned by this plugin's effect scope, so
@@ -220,10 +222,31 @@ export function applyClaudeMode(ctx) {
     return installDedupe(ctx, store)
   }, 'dsh-claude-mode: shell de-duplication')
   /* ---------------------------------------------------------------- */
+  /* Left rail: every panel on one screen                              */
+  /* ---------------------------------------------------------------- */
+  ctx.effect(function () {
+    return installRail(ctx, store, {
+      hint: function (count) { return format(t('rail.hiddenMore'), { n: count }) },
+    })
+  }, 'dsh-claude-mode: panel rail')
+  /* ---------------------------------------------------------------- */
+  /* Session list on a time axis                                       */
+  /* ---------------------------------------------------------------- */
+  ctx.effect(function () {
+    return installTimeline(ctx, store, {
+      translate: t,
+      locale: getLocale,
+    })
+  }, 'dsh-claude-mode: session timeline')
+  /* ---------------------------------------------------------------- */
   /* Command palette actions                                           */
   /* ---------------------------------------------------------------- */
   function buildActions(settings, translate) {
     const tr = typeof translate === 'function' ? translate : t
+    const viewMode = detectViewMode(typeof document === 'undefined' ? undefined : document)
+    const switchMode = function (target) {
+      requestViewMode(target, { busy: function () { return runtime.running === true } })
+    }
     const themeLabel = settings.theme === 'dark'
       ? tr('common.theme.dark')
       : settings.theme === 'light' ? tr('common.theme.light') : tr('common.theme.auto')
@@ -348,6 +371,39 @@ export function applyClaudeMode(ctx) {
       keywords: 'keyboard shortcuts help keys 快捷键 帮助 一览',
       run: function () {
         openShortcuts()
+      },
+    })
+    actions.push({
+      id: 'view-time',
+      section: 'timeline',
+      title: tr('action.timeline.time'),
+      detail: tr('action.timeline.time.detail'),
+      keywords: 'time timeline date today yesterday month recency 时间 分段 今天 昨天 最近 单列 排序',
+      state: viewMode === 'time' ? tr('palette.toggle.on') : '',
+      run: function () {
+        switchMode('time')
+      },
+    })
+    actions.push({
+      id: 'view-workspace',
+      section: 'timeline',
+      title: tr('action.timeline.workspace'),
+      detail: tr('action.timeline.workspace.detail'),
+      keywords: 'workspace group project 工作区 分组 项目 恢复',
+      state: viewMode === 'workspace' ? tr('palette.toggle.on') : '',
+      run: function () {
+        switchMode('workspace')
+      },
+    })
+    actions.push({
+      id: 'timeline-headers',
+      section: 'timeline',
+      title: settings.timeline ? tr('action.timeline.headers.on') : tr('action.timeline.headers.off'),
+      detail: tr('action.timeline.headers.detail'),
+      keywords: 'date headers sections caption bucket 分段 标题 日期 今天 昨天',
+      state: settings.timeline ? tr('palette.toggle.on') : tr('palette.toggle.off'),
+      run: function () {
+        store.set({ timeline: !store.get().timeline })
       },
     })
     if (runtime.running) {

@@ -151,7 +151,7 @@ test('normalizeSettings clamps unknown values onto defaults', () => {
   assert.deepEqual(normalizeSettings({}), DEFAULT_SETTINGS)
   assert.deepEqual(
     normalizeSettings({ enabled: false, theme: 'light', statusBar: false, turnFooter: false, animations: false, sound: true, ghost: false, ghostContext: false, aiPrompt: false, dedupeBrand: false, dedupeGlyphs: false, dedupeUnpin: false, stablePanels: false }),
-    { enabled: false, theme: 'light', statusBar: false, turnFooter: false, animations: false, sound: true, ghost: false, ghostContext: false, aiPrompt: false, dedupeBrand: false, dedupeGlyphs: false, dedupeUnpin: false, stablePanels: false },
+    { enabled: false, theme: 'light', statusBar: false, turnFooter: false, animations: false, sound: true, ghost: false, ghostContext: false, aiPrompt: false, dedupeBrand: false, dedupeGlyphs: false, dedupeUnpin: false, stablePanels: false, panelGrid: true, panelBadge: true, timeline: true },
   )
   assert.equal(normalizeSettings(undefined).aiPrompt, true)
   const coerced = normalizeSettings({ theme: 'neon', enabled: 1, animation: 0 })
@@ -848,5 +848,4 @@ test('turn footer stamps a rotating completion word and duration', () => {
     }), null)
   })
 })
-
 

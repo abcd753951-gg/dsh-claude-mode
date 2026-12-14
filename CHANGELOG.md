@@ -3,6 +3,53 @@
 All notable changes to `dsh-claude-mode` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [1.4.1] — 2026-12-15
+
+- 对齐 DeepSeek Harness 0.3.0-rc.2（Desktop）：`engines.dsh` 由 `^0.3.0-rc.1` 升到 `^0.3.0-rc.2`，`src/client/04-components.js` 的 `VERSION` 与客户端产物同步到 1.4.1；0.3.0-rc.1 → 0.3.0-rc.2 的唯一升级项是自动电脑操作从可选组合包移入内置插件设置（cua-bundle-retired），本插件未使用该组合包或相关配置，公开插槽/服务接口无变化；0.3.0-rc.2 桌面运行时该插件行 active，本地回归 109/109 通过。
+- 发布前复核修复：Windows 标题栏模式下收起侧栏时保留宿主对 `panelList` 的隐藏（不再被图标网格规则强制展开）；`railHiddenTitle` 接受本地化回调，英文「更多」提示正常；命令面板监听视图切换事件并在打开时刷新「已开启」状态。README 的单测数（109）、默认浏览器检查（36 项）和文件清单同步为当前值；验证记录中的真实会话标题已脱敏。
+
+## [1.4.0] — 2026-12-14
+
+### Added
+
+- 会话列表按时间轴分段（设置 → Claude 模式 → 时间视图；命令面板新增「时间视图」分组；关闭 Claude 模式或卸载插件后自动还原宿主原样）：宿主左侧栏只有「按工作区」一种分组，长会话列表得靠「最近更新」自己数时间。开启后，在宿主的「单列表 + 最近更新」视图里给每个分段盖上小标题——`置顶` / `今天` / `昨天` / `过去 7 天` / `过去 30 天` / `YYYY 年 M 月` / `更早`。置顶块来自 `workspaces.list` 的 `pinnedSessionIds`，其余按 `sessions.list` 的 `updatedAt` 分桶：今天 = 同一日历日、昨天 = 前一自然日、过去 7 天 = 2–7 天、过去 30 天 = 8–30 天、更早按月。跨零点每 60 秒重算，宿主重渲染由 `MutationObserver` 跟随。
+- 三个动作（命令面板分组「时间视图」）：`按时间组织会话`（单列表 + 最近更新）、`按工作区组织会话`（回到宿主默认）、`关闭时间分段标题` / `开启时间分段标题`（只关标题，不动视图）。视图切换不伪造状态：先读宿主视图状态（`localStorage` 的 `dsh.workspace.view.v5`，键 `groupBy` / `orderBy`，默认 `workspace` / `updated`），再驱动宿主自己的「视图选项」菜单（`aria-label="视图选项"` 的按钮 → `button[role="menuitem"]`，按 `data-icon` 里的 `flat-list` / `clock` 识别「单列表」与「最近更新」），只点真正需要的那一项；菜单缺席或状态读不到时才退回「写状态 + `location.reload()`」，且只在没有回合运行时执行，不打断正在跑的回合。
+- 时间标题由 CSS `::before` 绘制。宿主继续管理行结构、`data-row-key` 和点击事件，关闭开关、切回工作区或卸载时会清除分段标记。
+
+### Fixed
+
+- 修复「今天」等时间标题挤进选中背景、首行文字向下越界的问题。插件通过 `parentElement` 识别独立容器，将标题放在会话行上方的 22px 间距中。共用容器的行也保持原高度。
+- 重排、跨日和节点复用时清除旧标题。较早的记录按年月分别显示，手动排序时隐藏时间标题。
+- 修复后通过 109 项单元测试。Chromium 使用示例会话和本机 DSH 样式复测，覆盖不同栏宽、浅色与深色、选中背景、点击区域和滚动。详见 [验证记录](docs/VERIFICATION.md#时间标题错位回归)。
+
+### Verified
+
+- 以下是本次对齐修复前的初验记录。初验时 `npm test` 通过 105 项，其中时间视图 16 项。
+- `node ../../_tools/devkit/devkit.mjs verify` → boundary（11 个 client 文件无越界）/ version（`package.json` 与 2 处常量一致 = `1.4.0`）/ unit（105 tests，exit 0）三闸门 pass；`trend` → health **100 green**、pass rate 100%、change failure rate 0%、tests Δ+16。
+- 真机（DSH 0.3.0-rc.1 Desktop，962×1040 逻辑窗口 / 1536×864 截图，devicePixelRatio 1.25）：`location.reload()` 后侧栏停在「单列表 + 最近更新」，分段依次为 `置顶`（约 1 个月）/ `今天`（24 分钟、4 小时）/ `昨天`（18–19 小时、1 天等三条）/ `过去 7 天` …（真实会话标题已省略）；每行右侧仍是宿主自己的相对时间，行结构与点击行为不变。
+- 命令面板状态实时：`按时间组织会话 … 已开启` / `按工作区组织会话`（无状态）/ `关闭时间分段标题 … 已开启`；关掉后列表立刻只剩会话行、标题消失，同一行变成 `开启时间分段标题 … 已关闭`；再开回来 `今天` / `昨天` / `过去 7 天` 原样回来。
+- 视图切换的真实返回（全程未重载）：`{"ok":true,"changed":true,"mode":"time","persisted":false,"steps":["dsw-icon-flat-list-outline-regular"],"trigger":true}` —— 读到宿主已是「最近更新」，只点了「单列表」一项，列表即时切换；`persisted:false` 说明没有写 `localStorage`、也没有 `reload()`。
+
+
+## [1.3.0] — 2026-12-14
+
+### Added
+
+- 新增「面板全显示」两件套（设置 → Claude 模式 → 外壳去重，默认全开，各自可单独关掉；关闭 Claude 模式或卸载插件后自动还原宿主原样）：
+  - `panelGrid` 面板图标网格：本机 21 个插件面板（插件 / 插件市场 / Superagent / 自动化任务 / 上下文管家 / 代码评审 / 记忆管家 / 工具按需加载 / 设计台 / 安全检测 / 动影 / 科研绘图 / 代码库情报 / 破甲中心 / 科研套件 / 开发规范 / 网站复刻 / REA / 插件管家 / 专家团 / 市场资讯）在宿主里是一列 32px 整行：实测 `.panelList` **746px 高 / 264px 宽**，「工作区」整块被挤到视口外，只能整列滚动才点得到面板。开启后宽侧栏改成 36px 图标网格（`grid-template-columns: repeat(auto-fill, 36px)`，一行 6 个），同一 rail 实测 **156px**，「工作区」顶边回到 314px 的视口内；每个图标写入 `title`（名称）以保留可识别性，56px 收起轨仍用宿主原样几何。
+  - `panelBadge` 「更多」标出收起数量：面板被宿主收起后只是从侧栏消失，宿主不在「更多」上留任何痕迹，看起来就像插件没装上。开启后给「更多」按钮写 `data-ccm-rail-hidden="N"`（CSS `::after` 画 14px 角标），悬停提示为「更多 · 已收起 N 个面板」。
+- 网格下每个面板行不再挂常驻「取消固定」按钮：36px 单元格里 28px 的悬浮按钮几乎覆盖整行，误点即让面板从侧栏消失。取消固定只剩「更多」菜单一个入口，与「取消固定按钮悬浮显示」的同一条原则一致。
+
+### Verified
+
+- `npm test` → **89/89**（新增 `test/unit/rail.test.mjs` 9 项：注册数与行数计数、提示模板、rail 行拆分、网格标记与还原、收起角标、主开关关闭不写入、无 slots / 无 nav 宿主、设置默认值与钳制）。
+- 真机（DeepSeek Harness 0.3.0-rc.1 Desktop，1536×864，devicePixelRatio 1.25）：`location.reload()` 后 `<html>` 上 `data-ccm-rail-grid` / `data-ccm-rail-badge` 生效，`.panelList` 计算值 `display: grid`、`grid-template-columns: 36px ×6`、高 **156px**、行数 22（21 面板 + 更多）；点网格里的「代码评审」图标后 `panelEntryActive` 落到该行且主区出现评审内容；在「更多」里隐藏「代码评审」后 `data-ccm-rail-hidden="1"`、提示变「更多 · 已收起 1 个面板」，恢复后角标与提示一起消失。
+
+
+## [1.2.1] — 2026-12-13
+
+- 对齐 DeepSeek Harness 0.3.0-rc.1（Desktop，React 19 Client）：`package.json` 新增 `engines.dsh: "^0.3.0-rc.1"`（Host 侧本就不 import DSH 包），`src/client/04-components.js` 的 `VERSION` 与客户端产物同步到 1.2.1；slots / webServer / systemPrompt / locale 公开扩展点在 0.2.2-rc.5 → 0.3.0-rc.1 之间没有本插件依赖的破坏性变化，本地回归 80/80 通过。
+
 ## [1.2.0] — 2026-11-20
 
 ### Changed

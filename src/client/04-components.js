@@ -9,9 +9,19 @@
  */
 
 import { assistantTextForMessage, buildPromptDraft, collectPromptHistory, completionWordFor, format, formatDuration, formatElapsed, hash32, mapPinnedSessions, mapSessionSearchResults, normalizePilotStats, openPalette, openShortcuts, PILOT_STATS_KEY, pickSpinnerVerb, playCompletionChime, promptContextFromChat, recordPilotEvent, runtime, SPINNER_REST_FRAME, spinnerFrame, splitSpeechText, stepPromptHistory, suggestPromptCompletion, suggestionSuppressed, subscribePalette, subscribeShortcuts } from './02-state.js'
+import { VIEW_MODE_EVENT, detectViewMode, requestViewMode } from './047-timeline.js'
 
 /** Rendered plugin version (also shown in the Settings about card). */
-export const VERSION = '1.2.0'
+export const VERSION = '1.4.1'
+
+/** Which organization the Host list currently uses, read from the shell. */
+function shellViewMode() {
+  try {
+    return detectViewMode(typeof document === 'undefined' ? undefined : document)
+  } catch {
+    return 'unknown'
+  }
+}
 
 /** Composer helpers used by the history-recall and shortcut gestures. */
 function activeComposerElement() {
@@ -1612,6 +1622,7 @@ export function createPalette(ctx, store, t, buildActions) {
     const [activeIndex, setActiveIndex] = React.useState(0)
     const [sessionResults, setSessionResults] = React.useState([])
     const [searching, setSearching] = React.useState(false)
+    const [viewMode, setViewMode] = React.useState(shellViewMode)
     const inputRef = React.useRef(null)
     const listRef = React.useRef(null)
     const openRef = React.useRef(false)
@@ -1619,6 +1630,13 @@ export function createPalette(ctx, store, t, buildActions) {
 
     openRef.current = open
     activeRef.current = activeIndex
+
+    React.useEffect(function () {
+      if (typeof window === 'undefined') return undefined
+      function refresh() { setViewMode(shellViewMode()) }
+      window.addEventListener(VIEW_MODE_EVENT, refresh)
+      return function () { window.removeEventListener(VIEW_MODE_EVENT, refresh) }
+    }, [])
 
     const close = React.useCallback(function () {
       setOpen(false)
@@ -1628,6 +1646,7 @@ export function createPalette(ctx, store, t, buildActions) {
 
     React.useEffect(function () {
       const dispose = subscribePalette(function () {
+        setViewMode(shellViewMode())
         setOpen(true)
         setQuery('')
         setActiveIndex(0)
@@ -1639,6 +1658,7 @@ export function createPalette(ctx, store, t, buildActions) {
           event.preventDefault()
           if (openRef.current) close()
           else {
+            setViewMode(shellViewMode())
             setOpen(true)
             setQuery('')
             setActiveIndex(0)
@@ -1735,7 +1755,7 @@ export function createPalette(ctx, store, t, buildActions) {
         })
       }
       return base.concat(historyItems)
-    }, [settings, t, historyVersion])
+    }, [settings, t, historyVersion, viewMode])
     const searchItems = React.useMemo(function () {
       return sessionResults.map(function (row) {
         return {
@@ -1967,7 +1987,7 @@ export function fuzzyScore(haystack, needle) {
 
 /** Group ranked actions by section, preserving section order. */
 export function groupItems(items) {
-  const order = ['pinned', 'appearance', 'behavior', 'session', 'search', 'history']
+  const order = ['pinned', 'appearance', 'behavior', 'timeline', 'session', 'search', 'history']
   const groups = new Map()
   for (const item of items) {
     const section = item.section || 'session'
@@ -2487,6 +2507,20 @@ export function createSettingsSection(ctx, store, t) {
   return function SettingsSection() {
     const settings = useSettings(store)
     const applied = settings.enabled
+    const [viewMode, setViewMode] = React.useState(shellViewMode)
+
+    React.useEffect(function () {
+      if (typeof window === 'undefined') return undefined
+      function refresh() { setViewMode(shellViewMode()) }
+      window.addEventListener(VIEW_MODE_EVENT, refresh)
+      return function () { window.removeEventListener(VIEW_MODE_EVENT, refresh) }
+    }, [])
+
+    /** Switch organization through the Host's own View options. */
+    function changeViewMode(next) {
+      setViewMode(next)
+      requestViewMode(next, { busy: function () { return runtime.running === true } }).catch(function () {})
+    }
 
     const row = function (key, title, hint, control) {
       return React.createElement('div', { key, className: 'ccm-settings-row' }, [
@@ -2525,6 +2559,11 @@ export function createSettingsSection(ctx, store, t) {
       { value: 'auto', label: t('settings.theme.auto') },
       { value: 'dark', label: t('settings.theme.dark') },
       { value: 'light', label: t('settings.theme.light') },
+    ]
+
+    const modeOptions = [
+      { value: 'workspace', label: t('settings.timelineMode.workspace') },
+      { value: 'time', label: t('settings.timelineMode.time') },
     ]
 
     return React.createElement('div', { className: 'ccm-settings', 'data-claude-mode': '' }, [
@@ -2574,6 +2613,16 @@ export function createSettingsSection(ctx, store, t) {
           toggle('dedupe-unpin-switch', settings.dedupeUnpin, function (next) { store.set({ dedupeUnpin: next }) }, t('settings.dedupeUnpin.title'))),
         row('stable-panels', t('settings.stablePanels.title'), t('settings.stablePanels.hint'),
           toggle('stable-panels-switch', settings.stablePanels, function (next) { store.set({ stablePanels: next }) }, t('settings.stablePanels.title'))),
+        row('panel-grid', t('settings.panelGrid.title'), t('settings.panelGrid.hint'),
+          toggle('panel-grid-switch', settings.panelGrid, function (next) { store.set({ panelGrid: next }) }, t('settings.panelGrid.title'))),
+        row('panel-badge', t('settings.panelBadge.title'), t('settings.panelBadge.hint'),
+          toggle('panel-badge-switch', settings.panelBadge, function (next) { store.set({ panelBadge: next }) }, t('settings.panelBadge.title'))),
+      ]),
+      React.createElement('div', { key: 'timeline', className: 'ccm-settings-group' }, [
+        row('timeline-mode', t('settings.timelineMode.title'), t('settings.timelineMode.hint'),
+          segment('timeline-mode-seg', viewMode, changeViewMode, modeOptions)),
+        row('timeline-headers', t('settings.timeline.title'), t('settings.timeline.hint'),
+          toggle('timeline-switch', settings.timeline, function (next) { store.set({ timeline: next }) }, t('settings.timeline.title'))),
       ]),
       React.createElement(DataStorageSection, { key: 'data-storage', t: t }),
       React.createElement('div', { key: 'shortcuts', className: 'ccm-settings-group' }, [
@@ -2609,7 +2658,6 @@ export function createSettingsSection(ctx, store, t) {
 export function SettingsIcon() {
   return React.createElement(Glyph, { size: 16 })
 }
-
 
 
 

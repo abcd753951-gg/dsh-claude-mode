@@ -622,6 +622,7 @@ const DICTIONARIES = {
     'palette.section.session': '会话',
     'palette.section.search': '聊天记录',
     'palette.section.history': '历史提示',
+    'palette.section.timeline': '时间视图',
     'palette.history.fill': '填入输入框',
     'palette.search.open': '打开会话',
     'palette.search.loading': '正在搜索聊天记录…',
@@ -653,6 +654,13 @@ const DICTIONARIES = {
     'action.ghostContext.on': '关闭空输入框上下文推荐',
     'action.ghostContext.off': '开启空输入框上下文推荐',
     'action.ghostContext.detail': '为空输入框按最近回复和当前会话上下文推荐下一句',
+    'action.timeline.time': '按时间组织会话',
+    'action.timeline.time.detail': '单列表 + 最近更新：今天 / 昨天 / 过去 7 天 / 过去 30 天，更早按月分段',
+    'action.timeline.workspace': '按工作区组织会话',
+    'action.timeline.workspace.detail': '恢复宿主默认：每个工作区一行，会话折叠在工作区下',
+    'action.timeline.headers.on': '关闭时间分段标题',
+    'action.timeline.headers.off': '开启时间分段标题',
+    'action.timeline.headers.detail': '给单列表视图里的今天、昨天等分段加上小标题',
     'action.readAloud': '朗读这条回复',
     'action.stopReading': '停止朗读',
     'action.interrupt.label': '中断当前运行',
@@ -712,6 +720,7 @@ const DICTIONARIES = {
     'panelmenu.open': '打开',
     'panelmenu.empty': '没有可管理的插件图标',
     'panelmenu.hint': '收起的图标保留在此菜单里，侧边栏空间还给工作区。',
+    'rail.hiddenMore': '更多 · 已收起 {n} 个面板',
     'turn.completed': '{word}了 {duration}',
     'turn.steps': '{count} 步',
     'settings.nav': 'Claude 模式',
@@ -747,6 +756,23 @@ const DICTIONARIES = {
     'settings.dedupeUnpin.hint': '每个面板图标行常驻一个「取消固定」按钮，和「更多」菜单里的固定开关重复。开启后只在悬停该行时出现。',
     'settings.stablePanels.title': '面板图标顺序稳定',
     'settings.stablePanels.hint': '宿主只按 order 排序，多个插件用了相同数值（24 / 26 / 30），并列时按注册顺序排，重启后可能换位。开启后并列项按面板 id 固定，顺序不再漂移。',
+    'settings.panelGrid.title': '面板图标网格',
+    'settings.panelGrid.hint': '宿主把每个插件面板竖排一行（本机 22 个面板共 746px 高），把「工作区」和会话列表挤到可视区外，只能整列滚动。开启后宽侧栏改成 36px 图标网格，三行放完全部面板，工作区恢复高度；悬停图标显示名称，收起状态仍用宿主原样。',
+    'settings.panelBadge.title': '「更多」标出收起数量',
+    'settings.panelBadge.hint': '面板被收起后只是从侧栏消失，宿主不在「更多」上留任何标记，看起来就像插件没装上。开启后在「更多」图标上标出收起的面板数量，并在悬停提示里写明。',
+    'settings.timeline.title': '时间分段标题',
+    'settings.timeline.hint': '单列表 + 最近更新时，给会话列表加上今天、昨天、过去 7 天、过去 30 天与按月的小标题；置顶会话标为「置顶」。只写数据属性、不插节点，关掉立即恢复原样。',
+    'settings.timelineMode.title': '会话组织方式',
+    'settings.timelineMode.hint': '工作区：按项目分组，适合找某个仓库里的会话。时间：单列按最近更新排，像 ChatGPT 一样按天分段。切换走宿主自己的「视图选项」，不写宿主状态。',
+    'settings.timelineMode.workspace': '工作区',
+    'settings.timelineMode.time': '时间',
+    'settings.timelineMode.applying': '正在切换…',
+    'timeline.pinned': '置顶',
+    'timeline.today': '今天',
+    'timeline.yesterday': '昨天',
+    'timeline.past7': '过去 7 天',
+    'timeline.past30': '过去 30 天',
+    'timeline.older': '更早',
     'settings.aiPrompt.title': 'AI 完善提示词',
     'settings.aiPrompt.hint': '把最近回复、最近提示词与会话标题交给当前模型，生成一条目标、范围、约束和验收方式更完整的下一步提示词。同一上下文只调用一次并复用缓存；关闭后不发起模型调用。',
     'ghost.ai.pending': 'AI 正在完善提示词…',
@@ -841,6 +867,7 @@ const DICTIONARIES = {
     'palette.section.session': 'Session',
     'palette.section.search': 'Chats',
     'palette.section.history': 'Prompt history',
+    'palette.section.timeline': 'Timeline',
     'palette.history.fill': 'Fill the composer',
     'palette.search.open': 'Open chat',
     'palette.search.loading': 'Searching chat history…',
@@ -872,6 +899,13 @@ const DICTIONARIES = {
     'action.ghostContext.on': 'Turn off empty-composer context suggestions',
     'action.ghostContext.off': 'Turn on empty-composer context suggestions',
     'action.ghostContext.detail': 'Suggest the next prompt from the latest reply and Session context when the composer is empty',
+    'action.timeline.time': 'Organize chats by time',
+    'action.timeline.time.detail': 'One list, newest first: Today / Yesterday / Previous 7 days / Previous 30 days, then one section per month',
+    'action.timeline.workspace': 'Organize chats by workspace',
+    'action.timeline.workspace.detail': 'Restore the host default: one row per workspace with its chats folded underneath',
+    'action.timeline.headers.on': 'Turn off date headers',
+    'action.timeline.headers.off': 'Turn on date headers',
+    'action.timeline.headers.detail': 'Small captions that split the one-list view into Today, Yesterday and so on',
     'action.readAloud': 'Read this reply aloud',
     'action.stopReading': 'Stop reading',
     'action.interrupt.label': 'Interrupt the running turn',
@@ -931,6 +965,7 @@ const DICTIONARIES = {
     'panelmenu.open': 'Open',
     'panelmenu.empty': 'No plugin icons to manage',
     'panelmenu.hint': 'Hidden icons stay in this menu; the sidebar space goes back to workspaces.',
+    'rail.hiddenMore': 'More · {n} panels hidden',
     'turn.completed': '{word} for {duration}',
     'turn.steps': '{count} steps',
     'settings.nav': 'Claude mode',
@@ -966,6 +1001,23 @@ const DICTIONARIES = {
     'settings.dedupeUnpin.hint': 'Every panel row carried a permanent unpin button, duplicating the pin switch inside the More menu. With this on it appears only while the row is hovered.',
     'settings.stablePanels.title': 'Stable panel order',
     'settings.stablePanels.hint': 'The host sorts panels by order alone, and several plugins registered the same value (24 / 26 / 30); ties then follow registration order and can swap across restarts. With this on ties break by panel id, so the rail stops drifting.',
+    'settings.panelGrid.title': 'Panel icon grid',
+    'settings.panelGrid.hint': 'The host stacks one full-width row per plugin panel (22 panels measured 746px here), pushing workspaces and sessions below the fold so the whole sidebar has to scroll. With this on the wide rail becomes a 36px icon grid: three rows show the entire registry and the workspace seat keeps its height. Hover names an icon; the collapsed rail keeps the host layout.',
+    'settings.panelBadge.title': 'Count folded panels on More',
+    'settings.panelBadge.hint': 'A folded panel simply disappears from the rail and the host leaves no mark on More, so a running plugin reads as one that never installed. With this on the More launcher carries the number of folded panels, spelled out in its hover title.',
+    'settings.timeline.title': 'Date headers',
+    'settings.timeline.hint': 'In the flat, newest-first list, caption each chat with the section it belongs to: Today, Yesterday, Previous 7 days, Previous 30 days, then one section per month. Pinned chats read Pinned. Attribute-only: turning it off restores the list untouched.',
+    'settings.timelineMode.title': 'Chat organization',
+    'settings.timelineMode.hint': 'Workspace groups chats by project, which is how you find one repository. Time puts them in a single newest-first column split by day, the way ChatGPT reads. The switch drives the host own View options and never writes host state.',
+    'settings.timelineMode.workspace': 'Workspace',
+    'settings.timelineMode.time': 'Time',
+    'settings.timelineMode.applying': 'Switching…',
+    'timeline.pinned': 'Pinned',
+    'timeline.today': 'Today',
+    'timeline.yesterday': 'Yesterday',
+    'timeline.past7': 'Previous 7 days',
+    'timeline.past30': 'Previous 30 days',
+    'timeline.older': 'Earlier',
     'settings.aiPrompt.title': 'AI prompt completion',
     'settings.aiPrompt.hint': 'Sends the latest reply, recent prompts, and Session title to the current model to write a fuller next prompt with goal, scope, constraints, and acceptance checks. One call per context, then cached; turn this off to avoid model calls.',
     'ghost.ai.pending': 'AI is completing the prompt…',
@@ -1269,6 +1321,9 @@ const DEFAULT_SETTINGS = Object.freeze({
   dedupeGlyphs: true,
   dedupeUnpin: true,
   stablePanels: true,
+  panelGrid: true,
+  panelBadge: true,
+  timeline: true,
 })
 
 /** Clamp one stored settings object into the known shape. */
@@ -1289,6 +1344,9 @@ function normalizeSettings(input) {
     dedupeGlyphs: source.dedupeGlyphs !== false,
     dedupeUnpin: source.dedupeUnpin !== false,
     stablePanels: source.stablePanels !== false,
+    panelGrid: source.panelGrid !== false,
+    panelBadge: source.panelBadge !== false,
+    timeline: source.timeline !== false,
   }
 }
 
@@ -3148,6 +3206,119 @@ html[data-ccm-dedupe-unpin] [data-ccm-quiet-unpin]:focus {
 }
 
 /* ------------------------------------------------------------------ */
+/* Left rail: every panel on one screen                                */
+/* ------------------------------------------------------------------ */
+/* The Host stacks one labelled row per panel (32px + 2px). This install
+   registers 22 panels, so the rail measured 746px inside a 264px column:
+   工作区 and the session list fell below the fold and the whole sidebar had
+   to be scrolled to reach a panel. The grid below keeps every panel on one
+   screen; the collapsed rail is the Host own design and gets its geometry
+   back. Both rules are inert until 046-rail.js raises their html flag. */
+html[data-ccm-rail-grid] [class*="panelList"] {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, 36px) !important;
+  justify-content: start !important;
+  align-content: start !important;
+  gap: 4px !important;
+}
+html[data-ccm-rail-grid] [class*="panelEntry"] {
+  width: 36px;
+  height: 36px;
+  border-inline: 0 !important;
+}
+html[data-ccm-rail-grid] [class*="panelRow"] {
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border-inline: 0 !important;
+  justify-content: center !important;
+}
+/* In a 36px cell the wide row prints nothing else: the label, the trailing
+   count and the hover unpin button do not fit, and the row title names the
+   panel instead. Unpinning keeps one door — the pin switch in the More menu —
+   so a stray click cannot fold a panel out of sight. */
+html[data-ccm-rail-grid] [class*="panelTitle"],
+html[data-ccm-rail-grid] [class*="panelTrailing"],
+html[data-ccm-rail-grid] [class*="panelUnpin"],
+html[data-ccm-rail-grid] [data-ccm-quiet-unpin] { display: none !important; }
+html[data-ccm-rail-grid] [class*="moreAnchor"] {
+  display: block !important;
+  width: 36px;
+  height: 36px;
+}
+html[data-ccm-rail-grid] [class*="collapsed"] [class*="panelList"] {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+/* The Windows titlebar rail collapses to its menu chip; the Host hides the
+   panel list there. Keep that hidden state instead of forcing it back open. */
+html[data-windows-titlebar][data-ccm-rail-grid] [class*="collapsed"] [class*="panelList"] {
+  display: none !important;
+}
+/* A folded panel leaves no trace in the rail; the count on the More launcher
+   is the only sign that the registry is bigger than the rail. */
+html[data-ccm-rail-badge] [data-ccm-rail-more] { position: relative; }
+html[data-ccm-rail-badge] [data-ccm-rail-hidden]::after {
+  content: attr(data-ccm-rail-hidden);
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-on-brand, #fff);
+  font-size: 10px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Session list on a time axis                                         */
+/* ------------------------------------------------------------------ */
+/* In the Host's flat, newest-first list each row carries its relative time
+   but no section: the same 160 Sessions sit in one column, pinned first, and
+   read as a single undifferentiated pile. ChatGPT splits that pile by day, so
+   this install captions the first row of each section. 047-timeline.js stamps
+   the rows; the caption is a pseudo-element, so the list keeps its own DOM and
+   React keeps ownership of every node. */
+/* Keep the caption outside both the HoverCard and the 32px clickable row.
+   A shared list parent uses the same geometry directly on its row. */
+[data-sidebar-list-area] [data-ccm-tl-head] {
+  position: relative;
+  margin-top: 24px;
+}
+[data-sidebar-list-area] [data-ccm-tl-head]:first-child {
+  margin-top: 22px;
+}
+[data-ccm-tl-head]:not([data-ccm-tl-self][class*="dropBefore"])::before {
+  content: attr(data-ccm-tl-label);
+  position: absolute;
+  top: -20px;
+  inset-inline: var(--dsh-sidebar-row-padding, 12px);
+  height: 18px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--dsw-alias-label-tertiary);
+  pointer-events: none;
+}
+[data-ccm-tl-head][data-ccm-tl-self]:not([class*="dropBefore"])::before {
+  inset-inline-start: calc(var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 0px));
+}
+
+/* ------------------------------------------------------------------ */
 /* Motion                                                              */
 /* ------------------------------------------------------------------ */
 @keyframes ccm-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -3213,7 +3384,16 @@ html[data-ccm-dedupe-unpin] [data-ccm-quiet-unpin]:focus {
  */
 
 /** Rendered plugin version (also shown in the Settings about card). */
-const VERSION = '1.2.0'
+const VERSION = '1.4.1'
+
+/** Which organization the Host list currently uses, read from the shell. */
+function shellViewMode() {
+  try {
+    return detectViewMode(typeof document === 'undefined' ? undefined : document)
+  } catch {
+    return 'unknown'
+  }
+}
 
 /** Composer helpers used by the history-recall and shortcut gestures. */
 function activeComposerElement() {
@@ -4814,6 +4994,7 @@ function createPalette(ctx, store, t, buildActions) {
     const [activeIndex, setActiveIndex] = React.useState(0)
     const [sessionResults, setSessionResults] = React.useState([])
     const [searching, setSearching] = React.useState(false)
+    const [viewMode, setViewMode] = React.useState(shellViewMode)
     const inputRef = React.useRef(null)
     const listRef = React.useRef(null)
     const openRef = React.useRef(false)
@@ -4821,6 +5002,13 @@ function createPalette(ctx, store, t, buildActions) {
 
     openRef.current = open
     activeRef.current = activeIndex
+
+    React.useEffect(function () {
+      if (typeof window === 'undefined') return undefined
+      function refresh() { setViewMode(shellViewMode()) }
+      window.addEventListener(VIEW_MODE_EVENT, refresh)
+      return function () { window.removeEventListener(VIEW_MODE_EVENT, refresh) }
+    }, [])
 
     const close = React.useCallback(function () {
       setOpen(false)
@@ -4830,6 +5018,7 @@ function createPalette(ctx, store, t, buildActions) {
 
     React.useEffect(function () {
       const dispose = subscribePalette(function () {
+        setViewMode(shellViewMode())
         setOpen(true)
         setQuery('')
         setActiveIndex(0)
@@ -4841,6 +5030,7 @@ function createPalette(ctx, store, t, buildActions) {
           event.preventDefault()
           if (openRef.current) close()
           else {
+            setViewMode(shellViewMode())
             setOpen(true)
             setQuery('')
             setActiveIndex(0)
@@ -4937,7 +5127,7 @@ function createPalette(ctx, store, t, buildActions) {
         })
       }
       return base.concat(historyItems)
-    }, [settings, t, historyVersion])
+    }, [settings, t, historyVersion, viewMode])
     const searchItems = React.useMemo(function () {
       return sessionResults.map(function (row) {
         return {
@@ -5169,7 +5359,7 @@ function fuzzyScore(haystack, needle) {
 
 /** Group ranked actions by section, preserving section order. */
 function groupItems(items) {
-  const order = ['pinned', 'appearance', 'behavior', 'session', 'search', 'history']
+  const order = ['pinned', 'appearance', 'behavior', 'timeline', 'session', 'search', 'history']
   const groups = new Map()
   for (const item of items) {
     const section = item.section || 'session'
@@ -5689,6 +5879,20 @@ function createSettingsSection(ctx, store, t) {
   return function SettingsSection() {
     const settings = useSettings(store)
     const applied = settings.enabled
+    const [viewMode, setViewMode] = React.useState(shellViewMode)
+
+    React.useEffect(function () {
+      if (typeof window === 'undefined') return undefined
+      function refresh() { setViewMode(shellViewMode()) }
+      window.addEventListener(VIEW_MODE_EVENT, refresh)
+      return function () { window.removeEventListener(VIEW_MODE_EVENT, refresh) }
+    }, [])
+
+    /** Switch organization through the Host's own View options. */
+    function changeViewMode(next) {
+      setViewMode(next)
+      requestViewMode(next, { busy: function () { return runtime.running === true } }).catch(function () {})
+    }
 
     const row = function (key, title, hint, control) {
       return React.createElement('div', { key, className: 'ccm-settings-row' }, [
@@ -5727,6 +5931,11 @@ function createSettingsSection(ctx, store, t) {
       { value: 'auto', label: t('settings.theme.auto') },
       { value: 'dark', label: t('settings.theme.dark') },
       { value: 'light', label: t('settings.theme.light') },
+    ]
+
+    const modeOptions = [
+      { value: 'workspace', label: t('settings.timelineMode.workspace') },
+      { value: 'time', label: t('settings.timelineMode.time') },
     ]
 
     return React.createElement('div', { className: 'ccm-settings', 'data-claude-mode': '' }, [
@@ -5776,6 +5985,16 @@ function createSettingsSection(ctx, store, t) {
           toggle('dedupe-unpin-switch', settings.dedupeUnpin, function (next) { store.set({ dedupeUnpin: next }) }, t('settings.dedupeUnpin.title'))),
         row('stable-panels', t('settings.stablePanels.title'), t('settings.stablePanels.hint'),
           toggle('stable-panels-switch', settings.stablePanels, function (next) { store.set({ stablePanels: next }) }, t('settings.stablePanels.title'))),
+        row('panel-grid', t('settings.panelGrid.title'), t('settings.panelGrid.hint'),
+          toggle('panel-grid-switch', settings.panelGrid, function (next) { store.set({ panelGrid: next }) }, t('settings.panelGrid.title'))),
+        row('panel-badge', t('settings.panelBadge.title'), t('settings.panelBadge.hint'),
+          toggle('panel-badge-switch', settings.panelBadge, function (next) { store.set({ panelBadge: next }) }, t('settings.panelBadge.title'))),
+      ]),
+      React.createElement('div', { key: 'timeline', className: 'ccm-settings-group' }, [
+        row('timeline-mode', t('settings.timelineMode.title'), t('settings.timelineMode.hint'),
+          segment('timeline-mode-seg', viewMode, changeViewMode, modeOptions)),
+        row('timeline-headers', t('settings.timeline.title'), t('settings.timeline.hint'),
+          toggle('timeline-switch', settings.timeline, function (next) { store.set({ timeline: next }) }, t('settings.timeline.title'))),
       ]),
       React.createElement(DataStorageSection, { key: 'data-storage', t: t }),
       React.createElement('div', { key: 'shortcuts', className: 'ccm-settings-group' }, [
@@ -6190,6 +6409,929 @@ function installDedupe(ctx, store, deps) {
 }
 
 /**
+ * dsh-claude-mode — Left rail: every plugin panel on one screen.
+ *
+ * The Host renders the panel rail as one labelled row per panel. This install
+ * registers 22 of them, which measured 746px inside a 264px column: 工作区
+ * (workspaces and sessions) fell below the fold, and the only way to read the
+ * registry was to scroll the whole sidebar. The other end is just as bad — a
+ * panel unpinned through its row button or the More menu leaves the rail with
+ * no trace, so an installed, running plugin reads as one that never loaded.
+ *
+ * This layer adds what the Host leaves out and changes nothing else:
+ *
+ *   - <html data-ccm-rail-grid> lays the wide rail out as a 36px icon grid
+ *     (three rows instead of twenty-two), so every panel is on screen at once
+ *     while the workspace seat keeps its height.
+ *   - <html data-ccm-rail-badge> marks the More launcher with the number of
+ *     panels the Host folded into its menu, and titles it accordingly.
+ *   - each panel row gets a title carrying its label, because the wide row is
+ *     the only place the Host prints the name and the grid shows the icon only.
+ *
+ * It writes only data-ccm-* attributes and title strings — never a node, a
+ * child list or React state — and restores every write on dispose.
+ */
+
+/** <html> flag per rule; the stylesheet section keys off these. */
+const RAIL_FLAGS = Object.freeze({
+  grid: 'data-ccm-rail-grid',
+  badge: 'data-ccm-rail-badge',
+})
+
+/** Marks this layer writes onto Host nodes. */
+const RAIL_MARKS = Object.freeze({
+  entry: 'data-ccm-rail-entry',
+  more: 'data-ccm-rail-more',
+  hidden: 'data-ccm-rail-hidden',
+})
+
+/** More-launcher title while panels are folded away; {n} is the count. */
+const RAIL_HIDDEN_HINT = '更多 · 已收起 {n} 个面板'
+
+/**
+ * railHiddenTitle — fill the hint template with a count.
+ *
+ * @param count - folded panels.
+ * @param hint - localized template with an {n} placeholder, or a function(count) returning the full hint; the built-in one otherwise.
+ */
+function railHiddenTitle(count, hint) {
+  let template = typeof hint === 'function' ? hint(count) : hint
+  if (typeof template !== 'string' || template === '') template = RAIL_HIDDEN_HINT
+  return template.replace('{n}', String(count))
+}
+
+/**
+ * planRailCounts — how many registered panels the rail actually shows.
+ *
+ * The Host only publishes a row's accessible name, so a registered entry is
+ * matched back by label; entries without an id or a label stay out of the
+ * total, exactly as planPanelOrder leaves them out of the order plan.
+ *
+ * @param entries - ctx.slots.entriesOfSlot('sidebar.panellist') rows.
+ * @param labels - accessible names of the rail's panel rows (More excluded).
+ * @returns { total, shown, hidden }.
+ */
+function planRailCounts(entries, labels) {
+  const plan = planPanelOrder(entries)
+  const seen = labels instanceof Set ? labels : new Set(Array.isArray(labels) ? labels : [])
+  let shown = 0
+  for (const row of plan.rows) {
+    if (seen.has(row.label)) shown += 1
+  }
+  const total = plan.rows.length
+  return { total, shown, hidden: total > shown ? total - shown : 0 }
+}
+
+/** The More button inside a rail child, whether it is the child or nested. */
+function moreButtonOf(node) {
+  try {
+    if (typeof node.matches === 'function' && node.matches('button[aria-haspopup="menu"]')) return node
+    return typeof node.querySelector === 'function' ? node.querySelector('button[aria-haspopup="menu"]') : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * readRailRows — split one rail nav into panel rows and its More launcher.
+ *
+ * @returns { rows: [{ node, button, label }], more, moreButton }.
+ */
+function readRailRows(nav) {
+  const rows = []
+  let more
+  let moreButton
+  for (const kid of Array.from(nav.children || [])) {
+    const button = moreButtonOf(kid)
+    if (button) {
+      more = kid
+      moreButton = button
+      continue
+    }
+    const label = rowLabel(kid)
+    if (label === '') continue
+    const inner = typeof kid.querySelector === 'function' ? kid.querySelector('button[aria-label]') : null
+    const target = inner || (kid && kid.tagName === 'BUTTON' ? kid : null)
+    rows.push({ node: kid, button: target, label })
+  }
+  return { rows, more, moreButton }
+}
+
+/**
+ * installRail — bind the rail layer to the settings store and the shell.
+ *
+ * @param ctx - restricted Cordis client context (ctx.slots reads the registry).
+ * @param store - the plugin settings store.
+ * @param deps - optional { document, window, hint } for tests and localization.
+ * @returns disposer that removes the flags, marks and titles.
+ */
+function installRail(ctx, store, deps) {
+  const doc = (deps && deps.document) || (typeof document !== 'undefined' ? document : undefined)
+  const win = (deps && deps.window) || (typeof window !== 'undefined' ? window : undefined)
+  if (!doc || !doc.documentElement) return function () {}
+  const hint = deps ? deps.hint : undefined
+  const saved = new WeakMap()
+
+  const observerApi = deps && deps.MutationObserver ? deps.MutationObserver
+    : win && typeof win.MutationObserver === 'function' ? win.MutationObserver
+      : typeof MutationObserver === 'function' ? MutationObserver : undefined
+  const raf = win && typeof win.requestAnimationFrame === 'function'
+    ? function (fn) { return win.requestAnimationFrame(fn) }
+    : function (fn) { return setTimeout(fn, 16) }
+  const cancelRaf = win && typeof win.cancelAnimationFrame === 'function'
+    ? function (id) { win.cancelAnimationFrame(id) }
+    : function (id) { clearTimeout(id) }
+
+  let scheduled
+  let disposed = false
+
+  function rememberTitle(node) {
+    if (!node || typeof node.getAttribute !== 'function' || saved.has(node)) return
+    saved.set(node, node.getAttribute('title'))
+  }
+
+  function restoreTitle(node) {
+    if (!node || typeof node.getAttribute !== 'function' || !saved.has(node)) return
+    const previous = saved.get(node)
+    if (previous === null || previous === undefined) node.removeAttribute('title')
+    else node.setAttribute('title', previous)
+    saved.delete(node)
+  }
+
+  function sync() {
+    if (disposed) return
+    let settings
+    try {
+      settings = store.get()
+    } catch {
+      settings = undefined
+    }
+    const active = !settings || settings.enabled !== false
+    const grid = active && (!settings || settings.panelGrid !== false)
+    const badge = active && (!settings || settings.panelBadge !== false)
+    const root = doc.documentElement
+    try {
+      if (grid) root.setAttribute(RAIL_FLAGS.grid, '')
+      else root.removeAttribute(RAIL_FLAGS.grid)
+      if (badge) root.setAttribute(RAIL_FLAGS.badge, '')
+      else root.removeAttribute(RAIL_FLAGS.badge)
+    } catch {
+      /* a locked-down document keeps the previous flags */
+    }
+
+    let entries
+    try {
+      const slots = ctx && ctx.slots
+      entries = slots && typeof slots.entriesOfSlot === 'function'
+        ? slots.entriesOfSlot('sidebar.panellist')
+        : undefined
+    } catch {
+      entries = undefined
+    }
+
+    for (const nav of pageNavs(doc)) {
+      if (panelRail(nav) === undefined) continue
+      const rail = readRailRows(nav)
+      let hidden = 0
+      if (entries !== undefined) {
+        hidden = planRailCounts(entries, rail.rows.map(function (row) { return row.label })).hidden
+      }
+      for (const row of rail.rows) {
+        if (grid) {
+          if (row.node && typeof row.node.setAttribute === 'function') row.node.setAttribute(RAIL_MARKS.entry, '')
+          if (row.button) {
+            rememberTitle(row.button)
+            row.button.setAttribute('title', row.label)
+          }
+        } else {
+          if (row.node && typeof row.node.removeAttribute === 'function') row.node.removeAttribute(RAIL_MARKS.entry)
+          restoreTitle(row.button)
+        }
+      }
+      const more = rail.moreButton
+      if (more) {
+        if (badge) {
+          more.setAttribute(RAIL_MARKS.more, '')
+          if (hidden > 0) {
+            rememberTitle(more)
+            more.setAttribute(RAIL_MARKS.hidden, String(hidden))
+            more.setAttribute('title', railHiddenTitle(hidden, hint))
+          } else {
+            more.removeAttribute(RAIL_MARKS.hidden)
+            restoreTitle(more)
+          }
+        } else {
+          more.removeAttribute(RAIL_MARKS.more)
+          more.removeAttribute(RAIL_MARKS.hidden)
+          restoreTitle(more)
+        }
+      }
+    }
+  }
+
+  function schedule() {
+    if (disposed || scheduled !== undefined) return
+    scheduled = raf(function () {
+      scheduled = undefined
+      sync()
+    })
+  }
+
+  let observer
+  try {
+    const body = doc.body
+    if (observerApi && body) {
+      observer = new observerApi(schedule)
+      observer.observe(body, { childList: true, subtree: true })
+    }
+  } catch {
+    observer = undefined
+  }
+
+  let unsubscribe
+  try {
+    /* Settings land straight away: a toggle must not wait for a frame. */
+    unsubscribe = typeof store.subscribe === 'function' ? store.subscribe(sync) : undefined
+  } catch {
+    unsubscribe = undefined
+  }
+
+  sync()
+
+  return function dispose() {
+    if (disposed) return
+    disposed = true
+    if (scheduled !== undefined) {
+      cancelRaf(scheduled)
+      scheduled = undefined
+    }
+    if (observer) {
+      try {
+        observer.disconnect()
+      } catch {
+        /* already disconnected */
+      }
+    }
+    if (typeof unsubscribe === 'function') {
+      try {
+        unsubscribe()
+      } catch {
+        /* the store may already be gone */
+      }
+    }
+    try {
+      for (const flag of Object.values(RAIL_FLAGS)) doc.documentElement.removeAttribute(flag)
+    } catch {
+      /* ignore */
+    }
+    for (const nav of pageNavs(doc)) {
+      const rail = readRailRows(nav)
+      for (const row of rail.rows) {
+        if (row.node && typeof row.node.removeAttribute === 'function') row.node.removeAttribute(RAIL_MARKS.entry)
+        restoreTitle(row.button)
+      }
+      if (rail.moreButton) {
+        rail.moreButton.removeAttribute(RAIL_MARKS.more)
+        rail.moreButton.removeAttribute(RAIL_MARKS.hidden)
+        restoreTitle(rail.moreButton)
+      }
+    }
+  }
+}
+
+/**
+ * dsh-claude-mode — the session list on a time axis.
+ *
+ * DSH opens with one way to read the left list: 按工作区, a row per workspace
+ * with that workspace's Sessions folded underneath it. That answers "where is
+ * this chat" but never "when did I last touch it" — the question a long
+ * collaboration actually asks. ChatGPT and Claude both answer it with calendar
+ * sections (今天 / 昨天 / 过去 7 天 / 过去 30 天, then one section per month), and
+ * the Host can already render the rows in that order: its own View options
+ * offer 单列表 (flat, every Session in one list) and 最近更新 (newest first).
+ * What it does not print is the calendar sections themselves.
+ *
+ * This layer adds them and changes nothing else:
+ *
+ *   - the Host list is read as rendered, so the sections always follow the
+ *     Host's own order instead of a second sort of our own;
+ *   - every Session row gets data-ccm-tl-bucket, and the first row of each
+ *     section gets data-ccm-tl-head + data-ccm-tl-label on its wrapper, which
+ *     the stylesheet paints above the row as a small muted caption;
+ *   - pinned Sessions keep the Host's leading block and are labelled 置顶.
+ *
+ * It writes only data-ccm-* attributes — never a node, a child list or React
+ * state — and restores every write on dispose. Sections are computed from
+ * ctx.get('sessions').list, so a new reply or a rename re-buckets on the next
+ * render instead of being guessed from row text.
+ */
+
+/** Host view-state key; the workspace client persists groupBy/orderBy here. */
+const HOST_VIEW_KEY = 'dsh.workspace.view.v5'
+
+/** Event fired after a view switch, so the settings row can catch up. */
+const VIEW_MODE_EVENT = 'dsh-claude-mode:view-mode'
+
+/**
+ * Icons the Host ships inside its own View options menu. Labels are
+ * localized, icon ids are not, so the switch finds its targets by icon and
+ * keeps working after a language change.
+ */
+const VIEW_ICONS = Object.freeze({
+  menu: 'dsw-icon-sliders-two-outline-regular',
+  workspace: 'dsw-icon-folder-close-regular',
+  flat: 'dsw-icon-flat-list-outline-regular',
+  updated: 'dsw-icon-clock-outline-regular',
+})
+
+/** Marks this layer writes onto Host nodes. */
+const TIMELINE_MARKS = Object.freeze({
+  bucket: 'data-ccm-tl-bucket',
+  head: 'data-ccm-tl-head',
+  label: 'data-ccm-tl-label',
+  self: 'data-ccm-tl-self',
+})
+
+/** Calendar sections in render order; `month` carries a year and a month. */
+const TIMELINE_BUCKETS = Object.freeze([
+  'pinned',
+  'today',
+  'yesterday',
+  'past7',
+  'past30',
+  'month',
+  'older',
+])
+
+/**
+ * startOfDay — local midnight, shifted back by whole days.
+ *
+ * Day offsets go through Date arithmetic instead of 24-hour multiples so a
+ * daylight-saving change cannot move a section boundary.
+ *
+ * @param now - epoch milliseconds of the reference instant.
+ * @param minusDays - whole days to step back (default 0).
+ */
+function startOfDay(now, minusDays) {
+  const date = new Date(Number(now))
+  if (!Number.isFinite(date.getTime())) return Number.NaN
+  date.setHours(0, 0, 0, 0)
+  const back = Number(minusDays) || 0
+  if (back !== 0) date.setDate(date.getDate() - back)
+  return date.getTime()
+}
+
+/**
+ * pickBucket — the calendar section one Session belongs to.
+ *
+ * @param updatedAt - Session last-activity epoch milliseconds.
+ * @param now - reference epoch milliseconds (defaults to the clock).
+ * @returns { key, year?, month? } with `key` in TIMELINE_BUCKETS minus 'pinned'.
+ */
+function pickBucket(updatedAt, now) {
+  const stamp = now === undefined ? Date.now() : Number(now)
+  const at = Number(updatedAt)
+  const reference = Number.isFinite(stamp) ? stamp : Date.now()
+  if (!Number.isFinite(at) || at <= 0) return { key: 'older' }
+  if (at >= startOfDay(reference)) return { key: 'today' }
+  if (at >= startOfDay(reference, 1)) return { key: 'yesterday' }
+  if (at >= startOfDay(reference, 7)) return { key: 'past7' }
+  if (at >= startOfDay(reference, 30)) return { key: 'past30' }
+  const date = new Date(at)
+  if (!Number.isFinite(date.getTime())) return { key: 'older' }
+  return { key: 'month', year: date.getFullYear(), month: date.getMonth() + 1 }
+}
+
+/**
+ * monthLabel — the caption for one calendar month.
+ *
+ * Chinese writes the units itself; every other locale uses Intl, which
+ * already knows whether that language puts the month first.
+ *
+ * @param locale - active locale id, e.g. 'zh-CN'.
+ * @param year - four-digit year.
+ * @param month - 1-based month.
+ */
+function monthLabel(locale, year, month) {
+  const lang = String(locale || '').toLowerCase()
+  if (lang.indexOf('zh') === 0) return year + ' 年 ' + month + ' 月'
+  try {
+    return new Intl.DateTimeFormat(locale || 'en', { month: 'long', year: 'numeric' })
+      .format(new Date(Number(year), Number(month) - 1, 1))
+  } catch {
+    return month + '/' + year
+  }
+}
+
+/**
+ * bucketLabel — the localized caption for one planned section.
+ *
+ * @param bucket - a plan row (or { key, year, month }).
+ * @param translate - bound translator; falls back to the shipped Chinese copy.
+ * @param locale - active locale id for the month caption.
+ */
+function bucketLabel(bucket, translate, locale) {
+  const key = bucket && bucket.key
+  const tr = typeof translate === 'function'
+    ? translate
+    : function (id) { return id }
+  if (key === 'pinned') return tr('timeline.pinned')
+  if (key === 'today') return tr('timeline.today')
+  if (key === 'yesterday') return tr('timeline.yesterday')
+  if (key === 'past7') return tr('timeline.past7')
+  if (key === 'past30') return tr('timeline.past30')
+  if (bucket && bucket.year && bucket.month) return monthLabel(locale, bucket.year, bucket.month)
+  return tr('timeline.older')
+}
+
+/**
+ * planTimeline — which shipped rows open a new section.
+ *
+ * The Host list order is the authority: pinned rows lead, everything else is
+ * newest-first once 最近更新 is selected. A row heads a section when its
+ * bucket differs from the row above, so the pinned block the Host keeps on
+ * top never splits the calendar sections behind it.
+ *
+ * @param rows - [{ sessionId }] in rendered order.
+ * @param options - { pinned, updatedAt, now }; updatedAt is a Map or a plain object.
+ * @returns [{ index, sessionId, key, head, year?, month? }]
+ */
+function planTimeline(rows, options) {
+  const opts = options || {}
+  const pinned = opts.pinned instanceof Set
+    ? opts.pinned
+    : new Set(Array.isArray(opts.pinned) ? opts.pinned.map(String) : [])
+  const updatedAt = opts.updatedAt instanceof Map
+    ? opts.updatedAt
+    : new Map(Object.entries(opts.updatedAt || {}))
+  const now = opts.now === undefined ? Date.now() : opts.now
+  const plan = []
+  let previous
+  const list = Array.isArray(rows) ? rows : []
+  for (let index = 0; index < list.length; index += 1) {
+    const sessionId = String((list[index] && list[index].sessionId) || '')
+    if (sessionId === '') continue
+    const bucket = pinned.has(sessionId)
+      ? { key: 'pinned' }
+      : pickBucket(updatedAt.get(sessionId), now)
+    const section = bucket.key === 'month' ? bucket.year + '-' + bucket.month : bucket.key
+    const head = section !== previous
+    previous = section
+    plan.push({
+      index: index,
+      sessionId: sessionId,
+      key: bucket.key,
+      head: head,
+      year: bucket.year,
+      month: bucket.month,
+    })
+  }
+  return plan
+}
+
+/**
+ * readTimelineRows — the Host list as shipped DOM.
+ *
+ * @param doc - document to read.
+ * @returns { area, rows: [{ node, sessionId, wrapper }], workspaces }
+ */
+function readTimelineRows(doc) {
+  const empty = { area: undefined, rows: [], workspaces: [] }
+  if (!doc || typeof doc.querySelector !== 'function') return empty
+  const area = doc.querySelector('[data-sidebar-list-area]')
+  if (!area || typeof area.querySelectorAll !== 'function') return empty
+  const rows = []
+  const workspaces = []
+  for (const node of area.querySelectorAll('[data-row-key]')) {
+    const key = String(node.getAttribute('data-row-key') || '')
+    if (key.indexOf('session:') === 0) {
+      rows.push({ node: node, sessionId: key.slice('session:'.length), wrapper: node.parentElement })
+    } else if (key.indexOf('workspace:') === 0) {
+      workspaces.push(node)
+    }
+  }
+  return { area: area, rows: rows, workspaces: workspaces }
+}
+
+/**
+ * detectViewMode — which organization the Host list is currently in.
+ *
+ * @param doc - document to read.
+ * @returns 'workspace' | 'time' | 'unknown'
+ */
+function detectViewMode(doc, win) {
+  return timelineView(readTimelineRows(doc), win || (doc && doc.defaultView))
+}
+
+function timelineView(found, win) {
+  if (!found.area) return 'unknown'
+  if (found.workspaces.length > 0) return 'workspace'
+  if (found.rows.length === 0) return 'unknown'
+  const view = readHostView(win)
+  if (view.groupBy === 'workspace' || view.groupBy === 'workspace-tree') return 'workspace'
+  return view.orderBy === 'manual' ? 'unknown' : 'time'
+}
+
+/** parseHostView — the Host's persisted view state as an object. */
+function parseHostView(raw) {
+  if (typeof raw !== 'string' || raw === '') return {}
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+/** readHostView — the Host's persisted view state from a window's storage. */
+function readHostView(win) {
+  try {
+    const storage = win && win.localStorage
+    if (!storage || typeof storage.getItem !== 'function') return {}
+    return parseHostView(storage.getItem(HOST_VIEW_KEY))
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * planViewSwitch — the menu choices that reach one organization.
+ *
+ * 时间 only means anything on a newest-first flat list; 工作区 needs neither
+ * change. Both are the Host's own View options, so the switch drives the Host
+ * menu instead of writing Host state behind its back.
+ *
+ * @param target - 'time' | 'workspace'
+ * @param current - parsed Host view state.
+ * @returns icon ids to click, in order.
+ */
+function planViewSwitch(target, current) {
+  const view = current || {}
+  if (target === 'time') {
+    const steps = []
+    if (view.orderBy !== 'updated') steps.push(VIEW_ICONS.updated)
+    if (view.groupBy !== 'flat') steps.push(VIEW_ICONS.flat)
+    return steps
+  }
+  if (target === 'workspace' && view.groupBy !== 'workspace') return [VIEW_ICONS.workspace]
+  return []
+}
+
+/** The Host's own View options trigger, found by the icon it ships. */
+function findViewMenuButton(doc) {
+  if (!doc || typeof doc.querySelector !== 'function') return undefined
+  const icon = doc.querySelector('[data-icon="' + VIEW_ICONS.menu + '"]')
+  if (!icon) return undefined
+  const button = typeof icon.closest === 'function' ? icon.closest('button') : undefined
+  return button || undefined
+}
+
+/** menuItems — the rows of the View options popover. */
+function menuItems(doc) {
+  if (!doc || typeof doc.querySelectorAll !== 'function') return []
+  return doc.querySelectorAll('[role="menuitem"]')
+}
+
+/** sleep — a timer from the window under test, so nothing outlives dispose. */
+function sleep(win, ms) {
+  return new Promise(function (resolve) {
+    const timer = win && typeof win.setTimeout === 'function'
+      ? win.setTimeout
+      : typeof setTimeout === 'function' ? setTimeout : undefined
+    if (!timer) {
+      resolve()
+      return;
+    }
+    timer(resolve, ms)
+  })
+}
+
+/** waitFor — poll a predicate until it holds or the budget runs out. */
+async function waitFor(check, win, timeout) {
+  const deadline = Date.now() + (Number(timeout) || 1200)
+  for (;;) {
+    if (check()) return true
+    if (Date.now() >= deadline) return false
+    await sleep(win, 40)
+  }
+}
+
+/**
+ * openViewMenu — press the Host trigger and wait for its popover.
+ *
+ * The popover is the Host's own: it owns focus, dismissal and placement, so
+ * this only presses the trigger a user would press.
+ */
+async function openViewMenu(doc, win) {
+  if (menuItems(doc).length > 0) return true
+  const trigger = findViewMenuButton(doc)
+  if (!trigger || typeof trigger.click !== 'function') return false
+  trigger.click()
+  return waitFor(function () { return menuItems(doc).length > 0 }, win, 900)
+}
+
+/** clickViewMenuItem — choose the row whose icon matches. */
+function clickViewMenuItem(doc, icon) {
+  for (const item of menuItems(doc)) {
+    const hit = typeof item.querySelector === 'function'
+      ? item.querySelector('[data-icon="' + icon + '"]')
+      : undefined
+    if (!hit) continue
+    const button = typeof item.closest === 'function' ? item.closest('button') || item : item
+    if (typeof button.click === 'function') {
+      button.click()
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * switchSessionView — put the Host list into one organization.
+ *
+ * Clicks the Host's own View options and verifies that the list changed. If
+ * the menu could not be driven (Host markup changed, popover missing) the
+ * target is persisted for the next launch instead, and the result says so.
+ * Idempotent: a list already in the requested organization clicks nothing.
+ *
+ * @param doc - document to drive.
+ * @param win - window providing timers and storage.
+ * @param target - 'time' | 'workspace'
+ * @returns { ok, changed, mode, persisted } with `mode` what the list shows now.
+ */
+async function switchSessionView(doc, win, target) {
+  const before = detectViewMode(doc, win)
+  if (before === target) return { ok: true, changed: false, mode: target, persisted: false }
+  for (const icon of planViewSwitch(target, readHostView(win))) {
+    const opened = await openViewMenu(doc, win)
+    if (!opened) break
+    if (!clickViewMenuItem(doc, icon)) break
+    await waitFor(function () { return menuItems(doc).length === 0 }, win, 1200)
+  }
+  const after = detectViewMode(doc, win)
+  if (after === target) return { ok: true, changed: true, mode: after, persisted: false }
+  return { ok: false, changed: false, mode: after, persisted: writeHostView(win, target) }
+}
+
+/**
+ * requestViewMode — switch the list and announce the result.
+ *
+ * The Host owns the view state, so the switch runs through its own menu. When
+ * the menu cannot be driven, the target is persisted and this asks for a
+ * reload — but never mid-turn: a mode change must not interrupt work.
+ *
+ * @param target - 'time' | 'workspace'
+ * @param options - { document, window, busy } where busy() reports a live turn.
+ */
+function requestViewMode(target, options) {
+  const opts = options || {}
+  const doc = opts.document || (typeof document !== 'undefined' ? document : undefined)
+  const win = opts.window || (typeof window !== 'undefined' ? window : undefined)
+  const busy = typeof opts.busy === 'function' ? opts.busy() === true : false
+  const promise = switchSessionView(doc, win, target)
+  promise.then(function (result) {
+    if (!result.ok && result.persisted && !busy) {
+      try {
+        if (win && win.location && typeof win.location.reload === 'function') win.location.reload()
+      } catch {
+        /* the window may refuse a reload */
+      }
+    }
+    try {
+      win.dispatchEvent(new win.CustomEvent(VIEW_MODE_EVENT, { detail: result }))
+    } catch {
+      /* no CustomEvent outside a browser */
+    }
+  }).catch(function () {})
+  return promise
+}
+
+/**
+ * writeHostView — last resort: persist the target for the next launch.
+ *
+ * Used only when the Host menu could not be driven. The list keeps its
+ * current shape until the window reloads, so the caller decides whether a
+ * reload is acceptable.
+ */
+function writeHostView(win, target) {
+  try {
+    const storage = win && win.localStorage
+    if (!storage || typeof storage.setItem !== 'function') return false
+    const next = parseHostView(storage.getItem(HOST_VIEW_KEY))
+    if (target === 'time') {
+      next.groupBy = 'flat'
+      next.orderBy = 'updated'
+    } else if (target === 'workspace') {
+      next.groupBy = 'workspace'
+    } else {
+      return false;
+    }
+    storage.setItem(HOST_VIEW_KEY, JSON.stringify(next))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * installTimeline — bind the calendar sections to the settings store and the shell.
+ *
+ * Syncs on every list mutation, on every settings change and once a minute (a
+ * section boundary moves at midnight). Writes only data-ccm-* attributes, so
+ * React owns the rows and this layer owns nothing but the captions.
+ *
+ * @param ctx - restricted Cordis client context (reads sessions and workspaces).
+ * @param store - the plugin settings store.
+ * @param deps - optional { document, window, MutationObserver, translate, locale }.
+ * @returns disposer that clears every mark and timer.
+ */
+function installTimeline(ctx, store, deps) {
+  const options = deps || {}
+  const doc = options.document || (typeof document !== 'undefined' ? document : undefined)
+  const win = options.window || (typeof window !== 'undefined' ? window : undefined)
+  if (!doc || typeof doc.querySelector !== 'function') return function () {}
+  const translate = typeof options.translate === 'function' ? options.translate : undefined
+  const localeOf = typeof options.locale === 'function' ? options.locale : function () { return '' }
+  const observerApi = options.MutationObserver || (win && typeof win.MutationObserver === 'function'
+    ? win.MutationObserver
+    : typeof MutationObserver === 'function' ? MutationObserver : undefined)
+  const raf = win && typeof win.requestAnimationFrame === 'function'
+    ? function (fn) { return win.requestAnimationFrame(fn) }
+    : function (fn) { return setTimeout(fn, 16) }
+  const cancelRaf = win && typeof win.cancelAnimationFrame === 'function'
+    ? function (id) { win.cancelAnimationFrame(id) }
+    : function (id) { clearTimeout(id) }
+  let scheduled
+  let disposed = false
+  let ticker
+
+  // React can move a row without remounting it. Keep the previous owners so
+  // a displaced caption or a recycled row never carries the old section.
+  let markedRows = new Set()
+  let markedHeads = new Set()
+
+  function clearMarks(nextRows = new Set(), nextHeads = new Set()) {
+    for (const node of markedRows) {
+      if (!nextRows.has(node)) node.removeAttribute(TIMELINE_MARKS.bucket)
+    }
+    for (const node of markedHeads) {
+      if (nextHeads.has(node)) continue
+      node.removeAttribute(TIMELINE_MARKS.head)
+      node.removeAttribute(TIMELINE_MARKS.label)
+      node.removeAttribute(TIMELINE_MARKS.self)
+    }
+    markedRows = nextRows
+    markedHeads = nextHeads
+  }
+
+  function mark(node, key, value) {
+    if (node.getAttribute(key) !== value) node.setAttribute(key, value)
+  }
+
+  /** Only the dedicated HoverCard wrapper belongs to a single row. */
+  function captionOwner(row, area) {
+    const parent = row.wrapper
+    if (!parent || parent === area || parent.getAttribute('role') === 'tree') return row.node
+    return parent.children.length === 1 && parent.children[0] === row.node ? parent : row.node
+  }
+
+  /** Session timestamps and pins, read from the services the Host publishes. */
+  function readSnapshots() {
+    const out = { updatedAt: new Map(), pinned: new Set() }
+    try {
+      const sessions = typeof ctx.get === 'function' ? ctx.get('sessions') : undefined
+      const list = sessions && sessions.list
+      const state = list && typeof list.getSnapshot === 'function' ? list.getSnapshot() : undefined
+      const byId = state && state.byId
+      if (byId) {
+        for (const id of Object.keys(byId)) {
+          const stamp = Number(byId[id] && byId[id].updatedAt)
+          if (Number.isFinite(stamp)) out.updatedAt.set(String(id), stamp)
+        }
+      }
+    } catch {
+      /* the list service may not be reachable yet */
+    }
+    try {
+      const workspaces = typeof ctx.get === 'function' ? ctx.get('workspaces') : undefined
+      const list = workspaces && workspaces.list
+      const state = list && typeof list.getSnapshot === 'function' ? list.getSnapshot() : undefined
+      const pinned = state && state.pinnedSessionIds
+      if (Array.isArray(pinned)) {
+        for (const id of pinned) out.pinned.add(String(id))
+      }
+    } catch {
+      /* a Host without pins simply never marks a pinned block */
+    }
+    return out
+  }
+
+  function sync() {
+    if (disposed) return
+    let settings
+    try {
+      settings = store.get()
+    } catch {
+      settings = undefined
+    }
+    const wanted = (!settings || settings.enabled !== false) && (!settings || settings.timeline !== false)
+    const found = wanted ? readTimelineRows(doc) : { area: undefined, rows: [], workspaces: [] }
+    if (timelineView(found, win) !== 'time') {
+      clearMarks()
+      return
+    }
+    const snapshot = readSnapshots()
+    const plan = planTimeline(found.rows, {
+      pinned: snapshot.pinned,
+      updatedAt: snapshot.updatedAt,
+      now: Date.now(),
+    })
+    const locale = localeOf()
+    const nextRows = new Set()
+    const nextHeads = new Set()
+    for (const entry of plan) {
+      const row = found.rows[entry.index]
+      nextRows.add(row.node)
+      mark(row.node, TIMELINE_MARKS.bucket, entry.key)
+      if (!entry.head) continue
+      const owner = captionOwner(row, found.area)
+      nextHeads.add(owner)
+      mark(owner, TIMELINE_MARKS.head, '')
+      mark(owner, TIMELINE_MARKS.label, bucketLabel(entry, translate, locale))
+      if (owner === row.node) mark(owner, TIMELINE_MARKS.self, '')
+      else if (owner.getAttribute(TIMELINE_MARKS.self) !== null) owner.removeAttribute(TIMELINE_MARKS.self)
+    }
+    clearMarks(nextRows, nextHeads)
+  }
+
+  function schedule() {
+    if (disposed || scheduled !== undefined) return
+    scheduled = raf(function () {
+      scheduled = undefined
+      sync()
+    })
+  }
+
+  let observer
+  try {
+    const body = doc.body
+    if (observerApi && body) {
+      observer = new observerApi(schedule)
+      observer.observe(body, { childList: true, subtree: true, attributeFilter: ['data-row-key'] })
+    }
+  } catch {
+    observer = undefined
+  }
+
+  let unsubscribe
+  try {
+    unsubscribe = typeof store.subscribe === 'function' ? store.subscribe(schedule) : undefined
+  } catch {
+    unsubscribe = undefined
+  }
+
+  try {
+    ticker = win && typeof win.setInterval === 'function' ? win.setInterval(schedule, 60000) : undefined
+  } catch {
+    ticker = undefined
+  }
+
+  sync()
+
+  return function dispose() {
+    if (disposed) return
+    disposed = true
+    if (scheduled !== undefined) {
+      cancelRaf(scheduled)
+      scheduled = undefined
+    }
+    if (ticker !== undefined) {
+      try {
+        win.clearInterval(ticker)
+      } catch {
+        /* the window may already be gone */
+      }
+      ticker = undefined
+    }
+    if (observer) {
+      try {
+        observer.disconnect()
+      } catch {
+        /* already disconnected */
+      }
+    }
+    if (typeof unsubscribe === 'function') {
+      try {
+        unsubscribe()
+      } catch {
+        /* the store may already be gone */
+      }
+    }
+    clearMarks()
+  }
+}
+
+/**
  * dsh-claude-mode — Client plugin body.
  *
  * Registers, through official services and slots only:
@@ -6201,7 +7343,9 @@ function installDedupe(ctx, store, deps) {
  *   5. a full-screen command palette overlay,
  *   6. a keyboard-shortcut sheet overlay,
  *   7. a sidebar plugin-icon manager (fold/unfold panel icons in the sidebar More menu),
- *   8. a Settings section with its nav icon.
+ *   8. a Settings section with its nav icon,
+ *   9. a left-rail layer that keeps every plugin panel on one screen and
+ *      marks panels the Host folded into its More menu.
  *
  * Nothing here edits host files, replaces the app root, or reads another
  * plugin's DOM. Every registration is owned by this plugin's effect scope, so
@@ -6411,10 +7555,31 @@ function applyClaudeMode(ctx) {
     return installDedupe(ctx, store)
   }, 'dsh-claude-mode: shell de-duplication')
   /* ---------------------------------------------------------------- */
+  /* Left rail: every panel on one screen                              */
+  /* ---------------------------------------------------------------- */
+  ctx.effect(function () {
+    return installRail(ctx, store, {
+      hint: function (count) { return format(t('rail.hiddenMore'), { n: count }) },
+    })
+  }, 'dsh-claude-mode: panel rail')
+  /* ---------------------------------------------------------------- */
+  /* Session list on a time axis                                       */
+  /* ---------------------------------------------------------------- */
+  ctx.effect(function () {
+    return installTimeline(ctx, store, {
+      translate: t,
+      locale: getLocale,
+    })
+  }, 'dsh-claude-mode: session timeline')
+  /* ---------------------------------------------------------------- */
   /* Command palette actions                                           */
   /* ---------------------------------------------------------------- */
   function buildActions(settings, translate) {
     const tr = typeof translate === 'function' ? translate : t
+    const viewMode = detectViewMode(typeof document === 'undefined' ? undefined : document)
+    const switchMode = function (target) {
+      requestViewMode(target, { busy: function () { return runtime.running === true } })
+    }
     const themeLabel = settings.theme === 'dark'
       ? tr('common.theme.dark')
       : settings.theme === 'light' ? tr('common.theme.light') : tr('common.theme.auto')
@@ -6539,6 +7704,39 @@ function applyClaudeMode(ctx) {
       keywords: 'keyboard shortcuts help keys 快捷键 帮助 一览',
       run: function () {
         openShortcuts()
+      },
+    })
+    actions.push({
+      id: 'view-time',
+      section: 'timeline',
+      title: tr('action.timeline.time'),
+      detail: tr('action.timeline.time.detail'),
+      keywords: 'time timeline date today yesterday month recency 时间 分段 今天 昨天 最近 单列 排序',
+      state: viewMode === 'time' ? tr('palette.toggle.on') : '',
+      run: function () {
+        switchMode('time')
+      },
+    })
+    actions.push({
+      id: 'view-workspace',
+      section: 'timeline',
+      title: tr('action.timeline.workspace'),
+      detail: tr('action.timeline.workspace.detail'),
+      keywords: 'workspace group project 工作区 分组 项目 恢复',
+      state: viewMode === 'workspace' ? tr('palette.toggle.on') : '',
+      run: function () {
+        switchMode('workspace')
+      },
+    })
+    actions.push({
+      id: 'timeline-headers',
+      section: 'timeline',
+      title: settings.timeline ? tr('action.timeline.headers.on') : tr('action.timeline.headers.off'),
+      detail: tr('action.timeline.headers.detail'),
+      keywords: 'date headers sections caption bucket 分段 标题 日期 今天 昨天',
+      state: settings.timeline ? tr('palette.toggle.on') : tr('palette.toggle.off'),
+      run: function () {
+        store.set({ timeline: !store.get().timeline })
       },
     })
     if (runtime.running) {

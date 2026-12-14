@@ -263,6 +263,51 @@ node F:\dsh插件创造\_tmp\repro\prefix\serve.mjs 55312
 - 判定：②③④ 全部保持 = 稳定；出现两次不同顺序即记失败，附两次截图与「更多」入口位置。注意：宿主若改为虚拟滚动或 grid，`order` 仍生效但行会被重排 DOM，「更多排尾」的假设需重新评估。
 - 夹具为何不够：夹具只有 3 行固定条目，覆盖不到真实宿主的插件数量、重载抖动与滚动容器。
 
+## 1.3.0 增量验收：面板全显示（左侧栏）
+
+### 实测基线（修复前，2026-12-14，真机）
+
+宿主的左侧栏是「一行一个面板」的 flex 列。本机注册 21 个 `sidebar.panellist` 条目（插件 / 插件市场 / Superagent / 自动化任务 / 上下文管家 / 代码评审 / 记忆管家 / 工具按需加载 / 设计台 / 安全检测 / 动影 / 科研绘图 / 代码库情报 / 破甲中心 / 科研套件 / 开发规范 / 网站复刻 / REA / 插件管家 / 专家团 / 市场资讯），DOM 实测：
+
+```text
+nav[aria-label="全局面板"]  class=…_panelList  children=22（21 面板 + 更多）
+getBoundingClientRect().height = 746   width = 264   overflow-y = visible
+```
+
+746px 的面板列把「工作区」整块推到 864px 视口之外，侧栏只能整列滚动；另一种表现是面板被「取消固定」收进「更多」后，侧栏只剩「插件 + 更多」，看起来像插件没装上（宿主不持久化固定状态，也不在「更多」上留标记）。
+
+### 修复后（同一台机器、同一次会话）
+
+`location.reload()` 载入 1.3.0 的 client bundle 后，用 DevTools 控制台读取真实 DOM：
+
+```text
+documentElement: data-ccm-rail-grid, data-ccm-rail-badge
+nav display=grid  grid-template-columns=36px ×6  gap=4px
+nav height = 156   children = 22   首行 title = 插件
+[class*=panelUnpin] display = none
+regionArea top = 314（工作区回到视口内）
+```
+
+- 点击网格里的「代码评审」图标 → `panelEntryActive` 移到该行，主区出现评审内容（网格不改变点击路径）。
+- 在「更多」→「插件图标」里对「代码评审」点「隐藏」→ `data-ccm-rail-hidden="1"`、`title="更多 · 已收起 1 个面板"`，行数 22 → 21；再点「显示」→ 角标与提示一起消失，行数回到 22。
+- 重载一次后标志仍在：纯 CSS 键控，不依赖宿主的 pin 状态。
+
+### 命令级
+
+```text
+npm test                → 89/89
+npm run check           → client.js 与 9 个源文件一致
+devkit verify           → boundary / version(1.3.0) / unit 三闸门 pass
+evidence: _artifacts/devkit/dsh-claude-mode/20261214-014438-9upgd5/evidence.json
+```
+
+### 覆盖不到的部分
+
+- 悬停 tooltip 的显示延迟由系统决定（原生 `title`），本记录只确认属性写入，不测其时序。
+- 侧栏被拖宽/拖窄后每行列数由 `repeat(auto-fill, 36px)` 决定，本次只在 264px / 1536×864 下量过；更宽窗口应出现 7–8 列。
+- `prefers-reduced-motion` 下网格是静态布局，没有过渡动画，无需额外断言。
+
+
 #### 5. `.unpin` 隐藏规则的选择器优先级（现行 #15 / #17 / #29）
 
 - 操作（DevTools 可用时）：① 打开渲染进程控制台；② 不悬停时选中任一取消固定按钮；③ 在 Computed 面板看 `opacity` 的来源规则；④ 关掉「外壳去重 → 取消固定」开关再看来源。
@@ -282,7 +327,63 @@ node F:\dsh插件创造\_tmp\repro\prefix\serve.mjs 55312
 
 判定口径：5 条全部「通过」才把 1.2.0 标为「真机已复核」；任一条失败按该条「判定」里的修法处理，并在本文件追加一条回归记录（含编号、截图、复现命令）。
 
+## 1.4.0 增量验收：会话时间视图
 
+- 验收时间：2026-12-14
+- 范围：`src/client/047-timeline.js`（分桶、盖章层、视图切换）、`03-styles.js` 的 `[data-ccm-tl-head]` 段、`02-state.js` 文案、`04-components.js` 设置页「时间视图」分组与命令面板分组、`05-apply.js` 装配。
+- 命令级：
 
+```text
+npm run build:client   → wrote client.js from 9 source files
+npm run check          → node --check index.js + client.js + bundle freshness: pass
+npm test               → tests 105 / pass 105 / fail 0
+devkit verify          → boundary / version(1.4.0) / unit 三闸门 pass
+evidence: _artifacts/devkit/dsh-claude-mode/20261214-075923-fq7o27/evidence.json
+devkit trend           → health 100 green / pass rate 100% / change failure rate 0% / tests Δ+16
+```
 
+- 单测（`test/unit/timeline.test.mjs`，16 项）：
+  - 分桶：今天 / 昨天 / 过去 7 天 / 过去 30 天 / 更早按月的边界日（含跨月、跨年）；`startOfDay` 用 `setDate` 走日历日而不是毫秒差，夏令时不影响归属。
+  - `planTimeline`：置顶会话抽到 `pinned` 桶且不再重复出现；宿主没有置顶时该桶为空；空列表得到空计划。
+  - `monthLabel` / `bucketLabel`：中英两套文案，月份标题为 `YYYY 年 M 月` / `YYYY M`。
+  - `installTimeline` 在单行独占容器上标注 `data-ccm-tl-head` 和 `data-ccm-tl-label`。多行共用容器时，首行带 `data-ccm-tl-self`。关闭开关或切换到工作区分组时清除标记。
+  - `installTimeline` 的跨零点重算：假计时器前进一天后分段标签变化。
+  - `readHostView` / `parseHostView` / `writeHostView`：缺失或脏 JSON 回落默认 `workspace` / `updated`，写入后回读一致。
+  - `planViewSwitch` + `switchSessionView`：宿主菜单脚本驱动时点击序列为 `["updated","flat"]`（已是最新时不重复点，幂等）；菜单缺席时写状态并请求重载。
+  - `requestViewMode`：返回 `{ ok, changed, mode, persisted }`；`busy()` 为真时不重载，返回 `ok:false` 且 `persisted:true`，由下一次重载生效。
+  - `normalizeSettings`：`timeline` 默认 `true`；显式 `false` 保留。
+- 真机（DSH 0.3.0-rc.1 Desktop，962×1040 逻辑窗口，截图 1536×864 @1.25）：
+  - 重载后侧栏为「会话｜单列表 + 最近更新」，分段依次出现 `置顶`（约 1 个月）/ `今天`（2 条：24 分钟、4 小时）/ `昨天`（3 条：约 18–19 小时至 1 天）/ `过去 7 天`（至少 3 条：1–2 天 …）（真实会话标题已省略）；每行右侧仍是宿主自己的相对时间，行结构与点击行为不变。
+  - 命令面板「时间视图」分组状态实时：`按时间组织会话 … 已开启`、`按工作区组织会话`（无状态标记）、`关闭时间分段标题 … 已开启`。
+  - 标题开关往返：关掉后列表只剩会话行、`今天` / `昨天` / `过去 7 天` 全部消失，同一行变为 `开启时间分段标题 … 已关闭`；再打开标题原样回来。两次切换都在真机上完成，没有重载。
+  - 视图切换实测返回（未重载）：`{"ok":true,"changed":true,"mode":"time","persisted":false,"steps":["dsw-icon-flat-list-outline-regular"],"trigger":true}` —— 宿主当时已是「最近更新」，只点了「单列表」一项；`persisted:false` 证明没有写 `localStorage`，也没有 `reload()`。
+  - 调试期加的 `document.title` 标记与右下角徽标已删除，`client.js` 中 `CCMDBG` / `ccm-debug` 命中 0；重载后的界面无任何调试痕迹。
 
+### 时间标题错位回归
+
+2026-12-14。上面的桌面初验覆盖了视图切换，但遗漏了每段首行的文字位置。原始桌面测量中，32px 的会话行从 y=230 开始，20px 高的文字从 y=250 开始，底部超出 8px。旧测试用 `parent` 模拟父级，浏览器提供的实际属性是 `parentElement`。
+
+使用 Chromium 145、桌面安装包中的列表与 HoverCard 样式、构建后的 `client.js` 和 72 条示例会话复测。旧版五处首行越界，修复后五种布局均无越界。行内文字上下各留 6px，标题位于选中背景上方。同组行间距保持 2px。示例截图见 [时间视图](preview/timeline-view.png)。
+
+| 侧栏宽度（CSS px） | 设备像素比 | 外观 | 容器 |
+| --- | --- | --- | --- |
+| 212 | 1 | 浅色 | 独立 |
+| 270 | 1.25 | 浅色 | 独立、共用各测一次 |
+| 360 | 1.5 | 深色 | 独立 |
+| 240 | 2 | 深色 | 共用 |
+
+每组检查了标题和行的点击区域、长列表滚动、置顶重排、手动排序、工作区切换以及卸载还原。桌面配置通过目录链接引用此工作区，构建文件哈希一致。以上测量来自浏览器夹具，不代表已刷新运行中的桌面窗口。
+
+仓库内的 [浏览器验收步骤](../test/browser/README.md) 包含 `verifyTimeline()` 与 `verify()`。在默认网格和减少动画配置下，外壳检查各通过 36 项。关闭网格后通过原有 30 项。时间视图单测增加了跨月、跨零点、重排复用和手动排序，共 20 项。
+- 覆盖不到的部分：
+  - 跨零点重算只在单测里用假计时器验证，真机没有等到零点。
+  - `过去 30 天` 与「更早按月」两个分段在本机历史（约 160 行扁平列表）里存在，但没有逐行截图核对每一行的归属。
+  - 宿主视图菜单的文案跟随系统语言；本机为中文菜单，英文菜单下的图标识别只在单测里按图标名断言，没有在真机复跑。
+  - 宿主把侧栏收起到 56px 控制轨时，分段标题随列表一起消失（宿主不渲染行），切回宽侧栏恢复；这一点未单独截图。
+
+## 发布前复核补记（1.4.1，2026-12-15）
+
+- `npm run build:client` → `wrote client.js from 10 source files`；`npm run check` → `client.js is current (10 source files)`；`npm test` → tests 109 / pass 109 / fail 0。
+- Playwright 夹具：`verifyTimeline()` pass；默认网格 `verify()` 36/36，无失败。
+- Windows 折叠回归（Chromium 夹具，注入宿主规则 `html[data-windows-titlebar] .collapsed .panelList { display: none }`）：开启网格并收起侧栏后，带 `data-windows-titlebar` 时 `getComputedStyle(panelList).display === 'none'`；去掉该属性时非 Windows 折叠仍为 `flex`；撤销模拟后恢复 `grid`。
+- 这一轮补记与先前的桌面初验不同：以上是构建产物在夹具中的复测，未刷新运行中的桌面窗口。

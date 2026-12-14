@@ -19,11 +19,12 @@ npm run test:browser -- 55311   # 换端口
 在任意带 DevTools 的浏览器打开该地址，控制台执行：
 
 ```js
+await __ACC__.verifyTimeline()  // 测量时间标题、32px 选中行、点击区域与重排后的间距
 await __ACC__.verify()          // → { pass, checks, failures }
 ```
 
 `verify()` 由浏览器自己测量（`getComputedStyle`、`elementFromPoint`、
-`getBoundingClientRect`），不读被测代码的常量，覆盖 30 项断言：
+`getBoundingClientRect`）。默认开启图标网格时，先验证布局、视觉顺序、按钮尺寸、名称、取消固定按钮显隐和退出网格后的还原，然后执行原有的 30 项纵向列表检查。
 
 - 四个 `data-ccm-dedupe-*` 开关置位；样式表挂载（33 454 字符）
 - 品牌区 `pointer-events: none` / `tabindex=-1` / `aria-disabled=true`，而版本号
@@ -40,7 +41,7 @@ await __ACC__.verify()          // → { pass, checks, failures }
 
 `verify()` 覆盖不了真实指针：`pointer-events` 的命中测试是合成点查询，`:hover` 需要
 浏览器自己跟踪鼠标。驱动侧（Playwright / 人手）多跑一步「悬停某一行」即可，此时
-`verify()` 会按浏览器报告的 `:hover` 状态推导期望值，仍应 30/30 通过。
+`verify()` 会按浏览器报告的 `:hover` 状态推导期望值。默认配置共 36 项，单独测试纵向列表时共 30 项。
 
 ## 已知夹具偏差
 

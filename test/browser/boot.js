@@ -86,6 +86,12 @@
     return document.documentElement.getAttribute(name)
   }
 
+  function byPosition(a, b) {
+    var first = a.getBoundingClientRect()
+    var second = b.getBoundingClientRect()
+    return first.top - second.top || first.left - second.left
+  }
+
   function snapshot() {
     var brand = document.getElementById('brand')
     var copy = document.getElementById('copyVersion')
@@ -126,7 +132,7 @@
       }),
       visualOrder: kids
         .slice()
-        .sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top })
+        .sort(byPosition)
         .map(rowLabel),
       unpin: Array.prototype.map.call(document.querySelectorAll('.unpin'), function (button) {
         var style = getComputedStyle(button)
@@ -181,9 +187,9 @@
       effects.length = 0
       return snapshot()
     },
-    disposeShell: function () {
+    disposeShell: function (label) {
       for (var index = 0; index < effects.length; index += 1) {
-        if (effects[index].label.indexOf('de-duplication') !== -1) {
+        if (effects[index].label.indexOf(label || 'de-duplication') !== -1) {
           effects[index].dispose()
           effects.splice(index, 1)
           break
@@ -226,6 +232,57 @@
 
   ACC.after = snapshot()
 
+  /* The desktop Host puts each 32px flex row inside a block HoverCard span.
+     Keep this separate from the rail test so the latter can dispose its effects. */
+  ACC.verifyTimeline = async function () {
+    var area = document.createElement('div')
+    area.setAttribute('data-sidebar-list-area', '')
+    area.style.cssText = 'position:fixed;inset:0 auto auto 0;width:254px;display:flex;flex-direction:column;z-index:100'
+    var frame = function () {
+      return new Promise(function (resolve) {
+        requestAnimationFrame(function () { requestAnimationFrame(resolve) })
+      })
+    }
+    var failures = []
+    function check(ok, message) { if (!ok) failures.push(message) }
+    function row(key) {
+      var wrapper = document.createElement('span')
+      wrapper.style.display = 'block'
+      var button = document.createElement('div')
+      button.setAttribute('data-row-key', 'session:' + key)
+      button.style.cssText = 'display:flex;align-items:center;height:32px'
+      var title = document.createElement('span')
+      title.style.cssText = 'line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+      title.textContent = '检查会话标题与选中行的垂直对齐，包含较长的文本'
+      button.appendChild(title)
+      wrapper.appendChild(button)
+      return wrapper
+    }
+    var first = row('a')
+    var second = row('b')
+    area.append(first, second)
+    document.body.appendChild(area)
+    try {
+      await frame()
+      var button = first.firstElementChild
+      var box = button.getBoundingClientRect()
+      var title = button.firstElementChild.getBoundingClientRect()
+      var label = getComputedStyle(first, '::before')
+      check(first.hasAttribute('data-ccm-tl-head') && label.content !== 'none', '标题应绘制在外层')
+      check(box.height === 32 && Math.abs(title.top + title.height / 2 - box.top - 16) < 0.5, '文字应在 32px 行内居中')
+      check(box.top >= 18 && document.elementFromPoint(12, box.top - 8).closest('[data-row-key]') === null, '标题不能命中会话')
+      check(button.contains(document.elementFromPoint(12, box.top + 16)), '选中行必须可以点击')
+      area.prepend(second)
+      await frame()
+      check(area.querySelectorAll('[data-ccm-tl-head]').length === 1 && second.hasAttribute('data-ccm-tl-head'), '排序后只保留新首行标题')
+      check(first.getBoundingClientRect().top === second.getBoundingClientRect().bottom, '旧首行不能残留空白')
+    } finally {
+      area.remove()
+      await frame()
+    }
+    return { pass: failures.length === 0, failures: failures }
+  }
+
   /**
    * Self-check, so this harness is repeatable without a test framework: every
    * assertion below is measured by the browser itself (computed style, hit
@@ -252,6 +309,25 @@
     var copy = document.getElementById('copyVersion')
     var rail = document.getElementById('panelList')
 
+    /* Grid cells use a different unpin affordance. Test the default grid,
+       then restore the labelled rows for the original focus/hover checks. */
+    if (root.hasAttribute('data-ccm-rail-grid')) {
+      check('图标网格布局', getComputedStyle(rail).display, 'grid')
+      check('图标网格顺序', ACC.after.visualOrder, ['插件', '设计台', '安全检测', '更多'])
+      check('网格单元尺寸', Array.from(rail.children, function (node) {
+        return [node.offsetWidth, node.offsetHeight]
+      }), [[36, 36], [36, 36], [36, 36], [36, 36]])
+      check('网格保留面板名称', Array.from(rail.querySelectorAll('.panelButton'), function (button) {
+        return button.title
+      }), ['插件', '安全检测', '设计台'])
+      check('网格隐藏行内取消固定', Array.from(rail.querySelectorAll('.unpin'), function (button) {
+        return getComputedStyle(button).display
+      }), ['none', 'none', 'none'])
+      ACC.disposeShell('panel rail')
+      await wait(240)
+      check('退出网格恢复纵向列表', getComputedStyle(rail).display, 'flex')
+    }
+
     check('html flag: 品牌去重', root.getAttribute('data-ccm-dedupe-brand'), '')
     check('html flag: 右侧图标', root.getAttribute('data-ccm-dedupe-glyphs'), '')
     check('html flag: 取消固定悬浮', root.getAttribute('data-ccm-dedupe-unpin'), '')
@@ -275,7 +351,7 @@
     check('面板行 order', kids.map(function (kid) { return kid.style.order }), ['0', '2', '1', '1000'])
     check('面板行视觉顺序', kids
       .slice()
-      .sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top })
+      .sort(byPosition)
       .map(rowLabel), ['插件', '设计台', '安全检测', '更多'])
 
     check('取消固定标记', Array.prototype.map.call(document.querySelectorAll('.unpin'), function (button) {
@@ -332,7 +408,7 @@
     check('卸载后行内 order 清空', kids.map(function (kid) { return kid.style.order }), ['', '', '', ''])
     check('卸载后恢复宿主顺序', kids
       .slice()
-      .sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top })
+      .sort(byPosition)
       .map(rowLabel), ['插件', '安全检测', '设计台', '更多'])
     check('卸载后取消固定复现', Array.prototype.map.call(document.querySelectorAll('.unpin'), function (button) {
       return getComputedStyle(button).opacity

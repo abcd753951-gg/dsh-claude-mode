@@ -34,7 +34,7 @@ export function createNode(tag, attrs, children) {
     tagName: tag.toUpperCase(),
     attributes: { ...(attrs || {}) },
     children: [],
-    parent: undefined,
+    parentElement: null,
     style: { order: '' },
     getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null },
     setAttribute(name, value) { this.attributes[name] = String(value) },
@@ -44,7 +44,7 @@ export function createNode(tag, attrs, children) {
       let current = this
       while (current) {
         if (matchSimple(current, selector)) return current
-        current = current.parent
+        current = current.parentElement
       }
       return null
     },
@@ -61,7 +61,7 @@ export function createNode(tag, attrs, children) {
     },
   }
   for (const child of children || []) {
-    child.parent = node
+    child.parentElement = node
     node.children.push(child)
   }
   return node

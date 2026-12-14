@@ -84,7 +84,21 @@ DSH 的默认数据模型是单根：`configured > $DSH_HOME > ~/.dsh`。Windows
 
 只写 `data-ccm-*` 标记与内联 `order`：不动节点、不碰宿主 state，关闭开关或卸载时逐项还原。`MutationObserver` 跟随宿主重渲染，一帧合并一次。
 
+## 时间视图
+
+宿主左侧栏只有一种分组维度：按工作区。长会话列表要按时间读，只能自己看每行右边的「4 小时 / 1 天」。1.4.0 的做法不是另造一个列表，而是**沿用宿主列表，只补一层时间分段**：
+
+| 决策 | 取舍 |
+| --- | --- |
+| 保留宿主列表 | 宿主管理选择、右键、拖拽与折叠。插件通过 `parentElement` 找到单行的 HoverCard 容器，在其上方预留 22px。标题用 `::before` 绘制并忽略指针事件。多行共用父级时，在首行外侧留出相同空间，保留 32px 行高和原有点击区域 |
+| 跟随列表更新 | 监听子节点和 `data-row-key` 变化。每次同步对照新旧分段，在失去首行位置的元素上清除标题和间距。跨零点重新计算时也执行同样的清理 |
+| 只在「单列表 + 最近更新」出现 | 分段标签描述的是时间顺序；工作区分组或手动排序里盖时间标题会自相矛盾。检测视图模式，不匹配就整层静默不生效 |
+| 切换走宿主自己的菜单 | 视图状态存在 `localStorage` 的 `dsh.workspace.view.v5`，但直接写状态要重载才生效。插件先读状态，再驱动宿主的「视图选项」菜单（点 `menuitem`），只点真正需要的那项；只有菜单驱动失败时才退回「写状态 + 重载」，并且**只在没有回合运行时**重载，避免打断正在跑的回合 |
+| 分桶按日历日 | `startOfDay` 用 `setDate` 而不是毫秒差，夏令时与跨月都按本地日历算：今天 / 昨天 / 过去 7 天 / 过去 30 天 / 更早按月 |
+| 置顶单独成段 | 宿主的置顶来自 `workspaces.list` 的 `pinnedSessionIds`，与 `updatedAt` 排序无关；混进「今天」会让「置顶」这个状态消失 |
+
+依赖：`[data-sidebar-workspace-header]` 里 `aria-label="视图选项"` 的按钮、菜单行 `button[role="menuitem"]` 的 `data-icon`（`flat-list` / `clock`）、视图状态键 `dsh.workspace.view.v5`、`sessions.list` 与 `workspaces.list` 快照。任一项缺失时：读不到状态只保留标题层，找不到菜单不切换也不重载。
+
 ## 动效与可访问性
 
 状态星逐帧脉冲、面板入场和控件过渡都遵循 `prefers-reduced-motion` 与插件内的「动效」开关。面板使用 `role="dialog"`、`aria-modal`，开关使用 `role="switch"` 与 `aria-checked`，分段控件使用 `aria-pressed`，所有按钮保留可见焦点环和可读标签。
-

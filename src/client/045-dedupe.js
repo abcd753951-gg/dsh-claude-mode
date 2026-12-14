@@ -98,7 +98,7 @@ export function planPanelOrder(entries) {
 }
 
 /** Accessible name of a rail child, whether it is the row button or a wrapper. */
-function rowLabel(node) {
+export function rowLabel(node) {
   if (!node || typeof node.getAttribute !== 'function') return ''
   const own = node.getAttribute('aria-label')
   if (own) return own
@@ -108,7 +108,7 @@ function rowLabel(node) {
 }
 
 /** Every `nav` on the page, as an array (older hosts may lack `Array.from` support paths). */
-function pageNavs(doc) {
+export function pageNavs(doc) {
   try {
     const found = typeof doc.querySelectorAll === 'function' ? doc.querySelectorAll('nav') : []
     return Array.from(found || [])
@@ -121,7 +121,7 @@ function pageNavs(doc) {
  * The panel rail is the one nav whose last row opens a menu; nothing else in
  * the shell pairs a nav (panel rows) with an `aria-haspopup` launcher.
  */
-function panelRail(nav) {
+export function panelRail(nav) {
   try {
     if (typeof nav.querySelector !== 'function') return undefined
     return nav.querySelector('button[aria-haspopup="menu"]') ? nav : undefined
