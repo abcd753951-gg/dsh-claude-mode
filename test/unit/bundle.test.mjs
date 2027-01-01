@@ -169,3 +169,11 @@ test('the bundle ships the current version and survives a host without rail entr
   assert.deepEqual(shell.nav.children.map(child => child.style.order), [''])
   assert.ok(BUNDLE.includes("VERSION = '" + PACKAGE.version + "'"), 'client bundle version matches package.json')
 })
+
+test('the bundle targets DSH 0.4 searchStream and the approved release', () => {
+  assert.equal(PACKAGE.version, '1.4.2')
+  assert.equal(PACKAGE.engines.dsh, '^0.4.0-rc.2')
+  assert.match(BUNDLE, /sessions\.searchStream\s*\(/)
+  assert.doesNotMatch(BUNDLE, /sessions\.search\s*\(/)
+  assert.match(BUNDLE, /archived:\s*'include'/)
+})

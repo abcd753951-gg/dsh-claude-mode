@@ -8,11 +8,11 @@
  * the duration.
  */
 
-import { assistantTextForMessage, buildPromptDraft, collectPromptHistory, completionWordFor, format, formatDuration, formatElapsed, hash32, mapPinnedSessions, mapSessionSearchResults, normalizePilotStats, openPalette, openShortcuts, PILOT_STATS_KEY, pickSpinnerVerb, playCompletionChime, promptContextFromChat, recordPilotEvent, runtime, SPINNER_REST_FRAME, spinnerFrame, splitSpeechText, stepPromptHistory, suggestPromptCompletion, suggestionSuppressed, subscribePalette, subscribeShortcuts } from './02-state.js'
+import { assistantTextForMessage, buildPromptDraft, buildSessionSearchRequest, chatSnapshotNodes, collectPromptHistory, completionWordFor, consumeSessionSearch, format, formatDuration, formatElapsed, hash32, mapPinnedSessions, mapSessionSearchResults, normalizePilotStats, openPalette, openShortcuts, PILOT_STATS_KEY, pickSpinnerVerb, playCompletionChime, promptContextFromChat, recordPilotEvent, runtime, SPINNER_REST_FRAME, spinnerFrame, splitSpeechText, stepPromptHistory, suggestPromptCompletion, suggestionSuppressed, subscribePalette, subscribeShortcuts } from './02-state.js'
 import { VIEW_MODE_EVENT, detectViewMode, requestViewMode } from './047-timeline.js'
 
 /** Rendered plugin version (also shown in the Settings about card). */
-export const VERSION = '1.4.1'
+export const VERSION = '1.4.2'
 
 /** Which organization the Host list currently uses, read from the shell. */
 function shellViewMode() {
@@ -691,8 +691,7 @@ export function createGhostSuggestion(ctx, store, t, getLocale) {
           })
           if (hostModal) return hide()
           const draftText = String(editor.textContent || '')
-          const legacy = chatRef.current && chatRef.current.legacy
-          const nodes = legacy && Array.isArray(legacy.nodes) ? legacy.nodes : []
+          const nodes = chatSnapshotNodes(chatRef.current)
           const prompts = collectPromptHistory(nodes, 50)
           if (!draftText.trim()) {
             if (current.ghostContext === false) return hide()
@@ -998,24 +997,56 @@ function useReducedMotion() {
  */
 export function selectChatActivity(chat) {
   try {
-    const legacy = chat && chat.legacy
-    if (!legacy) return 'waiting|0|0'
-    const calls = Array.isArray(legacy.runningCalls) ? legacy.runningCalls : []
-    if (calls.length > 0) {
-      const first = calls[0] || {}
-      return 'tool|' + calls.length + '|' + (Number(first.time) || 0)
+    if (!chat) return 'waiting|0|0'
+    const legacy = chat.legacy
+    if (legacy) {
+      const calls = Array.isArray(legacy.runningCalls) ? legacy.runningCalls : []
+      if (calls.length > 0) {
+        const first = calls[0] || {}
+        return 'tool|' + calls.length + '|' + (Number(first.time) || 0)
+      }
+      const partial = legacy.partial
+      const blocks = partial && Array.isArray(partial.blocks) ? partial.blocks : []
+      let hasText = false
+      let hasReasoning = false
+      let hasTool = false
+      for (const block of blocks) {
+        if (!block || typeof block !== 'object') continue
+        if (block.kind === 'tool-call') hasTool = true
+        else if (block.kind === 'text' && block.text) hasText = true
+        else if (block.kind === 'reasoning' && block.text) hasReasoning = true
+      }
+      return (hasTool ? 'tool-input' : hasText ? 'responding' : hasReasoning ? 'thinking' : 'waiting') + '|0|0'
     }
-    const partial = legacy.partial
-    const blocks = partial && Array.isArray(partial.blocks) ? partial.blocks : []
+    // DSH 0.4 removed ChatSnapshot.legacy. Running tool-call nodes own the
+    // root tool lifecycle, and the streaming assistant-step is the partial.
+    let runningCalls = 0
+    let firstTime = 0
     let hasText = false
     let hasReasoning = false
     let hasTool = false
-    for (const block of blocks) {
-      if (!block || typeof block !== 'object') continue
-      if (block.kind === 'tool-call') hasTool = true
-      else if (block.kind === 'text' && block.text) hasText = true
-      else if (block.kind === 'reasoning' && block.text) hasReasoning = true
+    for (const node of chatSnapshotNodes(chat)) {
+      if (!node || typeof node !== 'object') continue
+      if (node.kind === 'tool-call') {
+        const root = node.data && node.data.root
+        if (root && typeof root === 'object' && root.kind !== 'tool-result') {
+          runningCalls += 1
+          const stamp = Number(root.time) || 0
+          if (stamp && (firstTime === 0 || stamp < firstTime)) firstTime = stamp
+        }
+      } else if (node.kind === 'assistant-step') {
+        const data = node.data || {}
+        if (data.status !== 'running') continue
+        const blocks = Array.isArray(data.blocks) ? data.blocks : []
+        for (const block of blocks) {
+          if (!block || typeof block !== 'object') continue
+          if (block.kind === 'tool-call') hasTool = true
+          else if (block.kind === 'text' && block.text) hasText = true
+          else if (block.kind === 'reasoning' && block.text) hasReasoning = true
+        }
+      }
     }
+    if (runningCalls > 0) return 'tool|' + runningCalls + '|' + firstTime
     return (hasTool ? 'tool-input' : hasText ? 'responding' : hasReasoning ? 'thinking' : 'waiting') + '|0|0'
   } catch {
     return 'waiting|0|0'
@@ -1097,15 +1128,15 @@ export function createRunBar(ctx, store, t, getLocale) {
     const chatSnapshot = useChat(selectChatSnapshot)
     const locale = typeof getLocale === 'function' ? getLocale() : ''
     const historyKey = (function () {
-      const legacy = chatSnapshot && chatSnapshot.legacy
-      const nodes = legacy && Array.isArray(legacy.nodes) ? legacy.nodes : []
+      const nodes = chatSnapshotNodes(chatSnapshot)
       const last = nodes.length > 0 ? nodes[nodes.length - 1] : undefined
-      return nodes.length + ':' + (last && typeof last.seq === 'number' ? last.seq : 0)
+      const lastSeq = last && typeof last.seq === 'number'
+        ? last.seq
+        : last && typeof last.anchorSeq === 'number' ? last.anchorSeq : 0
+      return nodes.length + ':' + lastSeq
     })()
     const prompts = React.useMemo(function () {
-      const legacy = chatSnapshot && chatSnapshot.legacy
-      const nodes = legacy && Array.isArray(legacy.nodes) ? legacy.nodes : []
-      return collectPromptHistory(nodes, 50)
+      return collectPromptHistory(chatSnapshotNodes(chatSnapshot), 50)
     }, [historyKey])
     const promptsRef = React.useRef(prompts)
     const inputActionsRef = React.useRef(props.inputActions)
@@ -1820,32 +1851,35 @@ export function createPalette(ctx, store, t, buildActions) {
       const timer = window.setTimeout(function () {
         if (disposed) return
         setSearching(true)
-        let pending
+        let stream
         try {
           const sessions = ctx.get('sessions')
-          if (!sessions || typeof sessions.search !== 'function') {
+          // DSH 0.4 ISessions exposes searchStream(request, signal); the unary
+          // search endpoint is gone. Without a signal we cannot cancel the
+          // Remote stream, so the group degrades quietly to no results.
+          if (!sessions || typeof sessions.searchStream !== 'function' || !controller) {
             finish()
             return
           }
-          pending = sessions.search(phrase, controller ? controller.signal : undefined)
+          stream = sessions.searchStream(buildSessionSearchRequest(phrase), controller.signal)
         } catch {
           finish()
           return
         }
-        Promise.resolve(pending).then(function (result) {
-          if (disposed) return
-          if (!result || result.ok === false) {
-            setSessionResults([])
-            return
+        const run = async function () {
+          try {
+            await consumeSessionSearch(stream, controller.signal, function (rows) {
+              if (!disposed) setSessionResults(rows)
+            }, 8)
+          } catch {
+            // Transport/Host failures and aborted streams clear the group;
+            // a superseded request must not touch the current query's rows.
+            if (!disposed && !controller.signal.aborted) setSessionResults([])
+          } finally {
+            finish()
           }
-          const value = result.ok === true ? result.value : result
-          const items = value && Array.isArray(value.items) ? value.items : []
-          setSessionResults(mapSessionSearchResults(items, 8))
-        }).catch(function () {
-          if (!disposed) setSessionResults([])
-        }).finally(function () {
-          finish()
-        })
+        }
+        run()
       }, 240)
       return function () {
         disposed = true

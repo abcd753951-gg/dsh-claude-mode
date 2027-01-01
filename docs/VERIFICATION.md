@@ -133,7 +133,8 @@ Prompt Pilot 评估（`docs/PROMPT-PILOT-EVAL.md`）：
 | 0.1.2-rc.1 | `conversation.chat.turnTail` = chain | 捕获 `requires options.select` 后带 `select` 重试成功 |
 | 两者 | `conversation.input.dock` / `shell.overlay` / `settings.section` | 运行条 / 样式 / 面板 / 快捷键 / 设置均 active |
 | 0.2.2 | `conversation.chat.assistant-actions` | 朗读动作注册成功，按消息 id 取正文 |
-| 0.2.2 | `sessions.search` | 服务存在、请求路径通；索引未启用时返回错误，插件清空结果并收起加载态 |
+| 0.2.2 | `sessions.search` | 服务存在、请求路径通；索引未启用时返回错误，插件清空结果并收起加载态（历史版本） |
+| 0.4.0-rc.2 | `sessions.searchStream` | 源码核对：一元 `sessions.search` 已移除，插件改为 `searchStream({ query, archived: 'include' }, signal)` 并逐批消费 `matches`/`done`；单测覆盖批次合并、`available: false` 清空与取消关闭迭代器 |
 | 0.2.2 | `uiWorkspace.startSession` | `Alt+N` 与面板动作都能打开空白会话；服务缺席时返回 false 不抛错 |
 
 ## 6. 已知边界
@@ -141,7 +142,7 @@ Prompt Pilot 评估（`docs/PROMPT-PILOT-EVAL.md`）：
 1. AI 提示词依赖 Host 的 `llm` 服务与一个可用默认模型；模型不可用、无凭据或输出被 `SKIP` 时回退到完整本地草稿，不阻塞输入。
 2. AI 调用会把当前会话的最近回复、最近提示词、工具结果与会话标题发送给部署配置的模型供应商；设置页明确说明这一点，关闭开关后不发起模型调用。
 3. 同一上下文只调用一次并缓存；客户端缓存 10 分钟、Host 缓存 10 分钟，失败有 60 秒冷却。切换上下文会发起新的调用；上下文变化频繁时会各算一次。
-4. 聊天全文搜索依赖宿主开启 `session-query-sqlite` 的索引；DSH 默认关闭，此时「聊天记录」分组不出现。
+4. 聊天全文搜索在 DSH 0.4 走 `sessions.searchStream`（索引由 base/Web 组合的 `session-search-sqlite` 提供）；部署没有全文索引时 `done.available === false`，插件清空结果并安静缺席。
 5. 朗读依赖浏览器语音合成；headless 环境只验证状态机，无法验证实际音频。完成提示音同理。
 6. `Alt+N` 会先检查 `defaultPrevented` 与宿主模态框；若宿主占用同名键位，以宿主为准。
 7. 旧导入会话没有 `closing` 信息时，宿主本身不显示复制/分支等操作条，朗读按钮同样不出现。
@@ -387,3 +388,12 @@ devkit trend           → health 100 green / pass rate 100% / change failure ra
 - Playwright 夹具：`verifyTimeline()` pass；默认网格 `verify()` 36/36，无失败。
 - Windows 折叠回归（Chromium 夹具，注入宿主规则 `html[data-windows-titlebar] .collapsed .panelList { display: none }`）：开启网格并收起侧栏后，带 `data-windows-titlebar` 时 `getComputedStyle(panelList).display === 'none'`；去掉该属性时非 Windows 折叠仍为 `flex`；撤销模拟后恢复 `grid`。
 - 这一轮补记与先前的桌面初验不同：以上是构建产物在夹具中的复测，未刷新运行中的桌面窗口。
+
+## 发布前复核补记（1.4.2，2027-01-01）
+
+- 目标运行时：读取安装目录 `@deepseek-ai/dsh/package.json` 确认为 **0.4.0-rc.2**（Desktop），按升级指南索引核对了 0.3.0-rc.2 → 0.4.0-rc.2 的相关变更，重点读取 `session-search-remote-stream`、`session-search-service`、`workspace-environment`、`workspace-client-environments`、`session-directory-readers`、`transcript-width-variables`、`conversation-scroll-marks`，并在 0.4 源码中核对了 `ISessions.searchStream`、`SessionSearchFrame`、`ChatSnapshot`/`ChatNodeStore`、`WorkspaceView`、`WorkspaceSnapshot`、`SessionListState`、官方插槽契约、Host `llm.prepareCall`/`agents.get` 与侧栏 DOM 锚点。
+- 搜索迁移：`sessions.search` 一元端点已移除（`ISessions` 不再暴露 `search`）。组件改为 `sessions.searchStream({ query, archived: 'include' }, signal)`：每个 `matches` 批次增量合并到最多 8 行；`done.available === false` 时清空结果并安静降级；请求被新查询/关闭/卸载取代时通过 `AbortController` 中止并关闭迭代器；`done` 后、取消时和缺失/畸形流均走防御式降级，无未处理拒绝。
+- 键控快照：0.4 的 `ChatSnapshot` 不再有 `legacy`，新增 `chatSnapshotNodes` 优先按 `snapshot.order` + `snapshot.nodes.get()` 读取并保留旧 `legacy.nodes` 回退；提示词历史、Prompt Pilot 上下文、运行条活动判定与朗读正文查找均已适配，并补充键控形状单测。
+- 本地验证：`npm run build:client` → `wrote client.js from 10 source files`；`npm run check` → `client.js is current (10 source files)`；`npm test` → tests 118 / pass 118 / fail 0。
+- Chromium 夹具（Playwright Chromium，临时端口 55317，结束后关闭标签页并停止服务、确认端口关闭）：`await __ACC__.verifyTimeline()` → pass，无失败；`await __ACC__.verify()` → **36/36** 通过（默认网格配置），无失败。夹具控制台仅有夹具自身未提供的 `favicon.ico` 404，插件日志数组为空。
+- 本轮未修改 profile、未执行插件安装/启用等变更，也未在 0.4.0-rc.2 桌面真机 GUI 中加载实测；以上是源码对齐、构建产物、单测与浏览器夹具的结果。

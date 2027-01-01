@@ -19,7 +19,7 @@
 | 提示词历史 | 运行条 keydown + 命令面板 | 输入框为空时 `↑` 逐条召回历史提示词、`↓` 回到较新/恢复草稿（读取 Chat 快照的 user/steering 节点，去重、最新优先）。`⌃K` 面板新增「历史提示」分组，最近 12 条可模糊搜索，选中即回填输入框。 |
 | 输入提示补全 | `conversation.input.overlay` | **Prompt Pilot**：空输入框读取最新助手回复、最近工具结果、上一条提示词、会话标题，先在本地生成一条**完整草稿**（目标、已知上下文、范围、约束、执行方式、验收/验证），以多行卡片完整显示；开启「AI 完善提示词」后，把同一份上下文交给当前模型改写成更完整、更可执行的下一步提示词。同一上下文只请求一次，客户端与 Host 两侧缓存；模型不可用/关闭开关时使用完整本地草稿。聚焦 350ms 后显示，`Tab` 接受、`Esc` 收起，**接受后删掉正文会重新出现**；输入 ≥2 个字符时匹配历史前缀并补全尾文。`/`、`@`、运行中、宿主菜单/弹窗不接管。 |
 | 快捷键一览 | `shell.overlay` | 输入框为空时按 `?`（或面板动作）打开快捷键表：输入 / 导航 / 界面三组；`Esc` 或点遮罩关闭。只有空输入才接管。新增 `Alt+N` 新建会话行。 |
-| 聊天记录搜索 | `sessions.search` + 命令面板 | 在 `⌃K` 输入 ≥2 个字符时防抖调用宿主的会话全文索引，命中结果进入「聊天记录」分组，显示 snippet，`↵` 打开对应会话；`Alt`/关闭会中止请求，12 秒无响应自动结束加载态。宿主的 `session-query-sqlite` 默认 `openAt: never`，只有部署启用索引时才会返回结果；关闭时该分组安静缺席。 |
+| 聊天记录搜索 | `sessions.searchStream` + 命令面板 | 在 `⌃K` 输入 ≥2 个字符时防抖调用宿主的流式会话搜索 `sessions.searchStream({ query, archived: 'include' }, signal)`，逐批合并 `matches` 命中（去重、最多 8 行），结果进入「聊天记录」分组，显示 snippet，`↵` 打开对应会话；`Alt`/关闭/查询变化时经 `AbortController` 中止并关闭 Remote 流，12 秒无响应自动结束加载态。`done` 帧报告 `available`：部署没有全文索引时结果清空、该分组安静缺席；索引仍在构建（`complete: false`）时保留已到达的批次。 |
 | 助手回复朗读 | `conversation.chat.assistant-actions` | 每条已定稿助手消息的操作条新增扬声器按钮：用 Web Speech API 朗读该消息正文，再点切换为「停止朗读」；中文/英文跟随界面语言，长回复按句子切成 ≤1200 字符的 utterance，逐段排队；不支持语音的浏览器不渲染按钮。 |
 | 完成提示音 | 运行条状态迁移 + 设置页 | 回合从运行中结束且开关打开时，播放两声 WebAudio 轻提示（E5→B5），窗口失焦也容易听见；默认关闭，设置页可试听，命令面板可开关。播放失败被完全吞掉，不影响回合。 |
 | 新建会话快捷键 | `uiWorkspace.startSession` + 全局键位 | `Alt+N` 在任意非模态界面打开空白会话，等价于命令面板「新建会话」；快捷键表与设置页都列出该键位。 |
@@ -97,7 +97,7 @@ plugin_manager install_bundle，target = <本仓库的绝对路径>
 
 ## 设计原则
 
-1. **只用官方扩展点**：`theme` 服务令牌层、`slots` 的 `conversation.input.dock` / `conversation.chat.turnTail` / `conversation.chat.assistant-actions` / `conversation.session.header.utilities` / `shell.overlay` / `sidebar.panellist.actions` / `settings.section`（+ icon）、`sessions.search` 与 `uiWorkspace` 服务、`locale` 服务。没有覆盖任何宿主已占用的 keyed 槽，没有改宿主包。
+1. **只用官方扩展点**：`theme` 服务令牌层、`slots` 的 `conversation.input.dock` / `conversation.chat.turnTail` / `conversation.chat.assistant-actions` / `conversation.session.header.utilities` / `shell.overlay` / `sidebar.panellist.actions` / `settings.section`（+ icon）、`sessions.searchStream` 与 `uiWorkspace` 服务、`locale` 服务。没有覆盖任何宿主已占用的 keyed 槽，没有改宿主包。
 2. **可逆**：主题是令牌覆盖层，关闭开关立即移除并恢复安装前偏好；组件全部随插件上下文销毁。
 3. **不抢对话视图**：对话流、工具卡、审批、输入、队列都由宿主渲染；插件只在分配的座位上增量渲染，所以宿主升级不会把插件变成编辑器。
 4. **可访问**：命令面板 `role="dialog"` + `aria-modal`，开关 `role="switch"` + `aria-checked`，分段控件 `aria-pressed`，脉冲遵循 reduced-motion，焦点可见环，完整键盘操作。
@@ -120,7 +120,7 @@ plugin_manager install_bundle，target = <本仓库的绝对路径>
 - **插件图标折叠依赖宿主的面板固定能力**：DSH 0.2.x 通过 `sidebar.panellist.actions` 暴露面板显示状态与切换回调，插件只在「更多」菜单里增加管理分组；更老的宿主没有该槽位时整个分组静默缺席。宿主内置的「更多」菜单本来不提供图标固定操作，这是该功能的补充而非替换。
 - **外壳去重依赖宿主 DOM 契约**：品牌行识别用 `[data-sidebar-toggle]` + `[data-window-drag]`，右栏用 `[data-sidebar-right-expand]` / `[data-sidebar-right-toggle]`，面板行用「`nav` 内带 `aria-haspopup="menu"` 入口的列表」这一形状；面板顺序读 `sidebar.panellist` 的 registration。宿主若改动这些标记，只有对应那一项安静退回原样，其余功能不受影响。品牌行只让出指针事件，`tabindex` 与 `[data-copy-version]` 都保留；面板顺序只用 `style.order`（`.panelList` 是 flex 列），不移动节点、不改宿主 state。
 - **时间视图依赖宿主的视图选项菜单与视图状态键**：切换走 `[data-sidebar-workspace-header]` 里 `aria-label="视图选项"` 的按钮及其 `role="menuitem"` 行（按 `data-icon` 的 `flat-list` / `clock` 识别「单列表」与「最近更新」），视图状态键是 `localStorage` 的 `dsh.workspace.view.v5`（`groupBy` / `orderBy`）。宿主改菜单结构或键名时：读不到状态就只保留标题层（你手动切到单列表时仍然有效），找不到菜单就不切换也不重载，安静退回；除「写状态 + 无回合时重载」这一条兜底外不改宿主任何状态。
-- **聊天记录搜索依赖宿主全文索引**：`sessions.search` 只有在部署把 `session-query-sqlite` 的 `openAt` 从 `never` 改为 `first-search`/`startup` 后才返回结果（DSH 默认关闭，Web 侧栏搜索只匹配标题与工作区名）。插件在关闭时安静降级，不假装有结果；首次建索引期间会显示「正在搜索聊天记录…」，最迟 12 秒收起加载态。
+- **聊天记录搜索依赖宿主流式索引**：DSH 0.4 移除了 `sessions.search`，插件改用 `sessions.searchStream(request, signal)` 并传 `archived: 'include'` 保持旧端点的归档覆盖；全文索引由 base/Web 组合的 `session-search-sqlite` 提供（默认随宿主启用），查询按大小写折叠后的子串匹配。`done.available === false` 表示部署没有全文索引，插件清空结果并安静缺席、不假装有结果；`done.complete === false`（仍在建索引）时先保留已到达的批次。结束、失败、卸载或新查询会中止 `AbortSignal` 关闭 Remote 流；加载态最长显示 12 秒。缺少 `searchStream` 或 `AbortController` 的宿主只隐藏该分组。
 - **朗读依赖浏览器语音合成**：无 `speechSynthesis` 的宿主不显示按钮；音色、语速由操作系统/浏览器决定，插件只选择与界面语言匹配的 voice。切换消息或卸载时会立即取消朗读。
 - **完成提示音默认关闭**：避免在共享环境突然出声；WebAudio 被浏览器策略挂起时静默失败，不影响回合。
 - **`Alt+N` 与宿主/系统键位冲突时以宿主为准**：插件使用捕获阶段监听，但只要事件已被宿主处理就不再拦截。
@@ -132,7 +132,7 @@ plugin_manager install_bundle，target = <本仓库的绝对路径>
 ```bash
 npm run build:client                   # 由 src/client/*.js 生成 client.js
 npm run check                          # 语法检查 + bundle 是否最新
-npm test                               # 109 个单测（令牌、i18n、设置、排序/分组、动词池、帧序列、活动判定、历史召回、聊天搜索映射、朗读文本/分块、上下文抽取、完整草案/隐藏规则、本地反馈、前缀补全、快捷键表、插件图标管理、设置页与组件渲染、数据审计/迁移/清理计划、侧栏滚动、外壳去重、面板网格/角标、时间分桶/盖章/视图切换、构建产物 bundle）
+npm test                               # 118 个单测（令牌、i18n、设置、排序/分组、动词池、帧序列、活动判定、历史召回、聊天搜索映射与 searchStream 流消费/取消、0.4 键控 Chat 快照读取、朗读文本/分块、上下文抽取、完整草案/隐藏规则、本地反馈、前缀补全、快捷键表、插件图标管理、设置页与组件渲染、数据审计/迁移/清理计划、侧栏滚动、外壳去重、面板网格/角标、时间分桶/盖章/视图切换、构建产物 bundle）
 npm run test:browser                   # 外壳去重真实浏览器夹具 → http://127.0.0.1:55310/shell.html（控制台 await __ACC__.verify()，默认网格 36 项、关闭网格后 30 项）
 npm run eval:pilot                     # 30 个本地完整草案用例 + 18 项 Host AI 路由合约 + 延迟/上下文预算/网络审计，生成 docs/PROMPT-PILOT-EVAL.md；不调用真实模型
 npm run eval:data                      # 真实文件系统的数据审计 + 迁移/清理计划路由合约；不移动、不删除
@@ -150,7 +150,7 @@ cordis.patch.yml         bundle 行
 client.js                生成的浏览器 bundle（window.__ModuleLoader__）
 src/client/00-head.js    bundle 头（factory 包装）
 src/client/01-theme.js   两套完整 --dsw-* 令牌包
-src/client/02-state.js   i18n、设置存储、动词/完成词池、状态星帧、调色板通道、格式化、完整提示词草案与前缀补全
+src/client/02-state.js   i18n、设置存储、动词/完成词池、状态星帧、调色板通道、格式化、完整提示词草案与前缀补全、searchStream 流消费与键控 Chat 快照读取
 src/client/03-styles.js  作用域化 CSS（.ccm-*）
 src/client/04-components.js  状态条/标题按钮/回合页脚/朗读/完整提示词卡片与 AI 完善/命令面板/设置页
 src/client/045-dedupe.js  外壳去重层（品牌行/右栏图标/取消固定/面板顺序）
@@ -166,7 +166,7 @@ test/browser/            外壳去重的真实浏览器验收夹具（shell.html
 
 ## 兼容性
 
-- 在 **DSH 0.3.0-rc.2**（Desktop，React 19 客户端）桌面运行时加载正常；此前在 0.3.0-rc.1、0.2.2-rc.5（Desktop）与 0.1.2-rc.1（`dsh web`）验证过。回合页脚在 list/chain 两种槽位声明下都可注册。
+- 对齐 **DSH 0.4.0-rc.2**（Desktop，React 19 客户端）：`engines.dsh` 为 `^0.4.0-rc.2`，按 0.4 升级指南核对并迁移了 `sessions.searchStream` 与键控 `ChatSnapshot`，同步核对了 Workspace 环境字段/会话形状、官方插槽、Host 服务与侧栏 DOM 锚点。此前在 0.3.0-rc.2、0.3.0-rc.1、0.2.2-rc.5（Desktop）与 0.1.2-rc.1（`dsh web`）运行时加载验证过；本次 1.4.2 的验证是构建 + 单测 118/118 + Chromium 夹具（`verifyTimeline` pass、`verify` 36/36），未在 0.4.0-rc.2 桌面真机 GUI 中安装实测。回合页脚在 list/chain 两种槽位声明下都可注册。
 - 依赖的插槽/服务均为官方公开扩展点；宿主若调整槽位名或服务名，插件会降级（对应组件不显示）而不是破坏宿主。
 
 ## 许可

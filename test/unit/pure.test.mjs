@@ -23,7 +23,10 @@ import {
   SPINNER_VERBS_ZH,
   completionWordFor,
   buildPromptDraft,
+  buildSessionSearchRequest,
+  chatSnapshotNodes,
   collectPromptHistory,
+  consumeSessionSearch,
   createSettingsStore,
   dictionaryFor,
   extractNextStep,
@@ -303,6 +306,34 @@ test('selectChatActivity derives running phases from the chat legacy slice', () 
   )
 })
 
+test('selectChatActivity derives running phases from DSH 0.4 keyed Chat nodes', () => {
+  const activity = (entries) => selectChatActivity({
+    order: entries.map(([key]) => key),
+    nodes: new Map(entries),
+  })
+  assert.equal(activity([['t1', { kind: 'tool-call', data: { root: { phase: 'start', time: 1234 } } }]]), 'tool|1|1234')
+  assert.equal(activity([
+    ['t1', { kind: 'tool-call', data: { root: { phase: 'start', time: 2000 } } }],
+    ['t2', { kind: 'tool-call', data: { root: { phase: 'preparing', time: 1500 } } }],
+  ]), 'tool|2|1500')
+  assert.equal(activity([
+    ['a1', { kind: 'assistant-step', data: { status: 'running', blocks: [{ kind: 'reasoning', text: 'x' }] } }],
+  ]), 'thinking|0|0')
+  assert.equal(activity([
+    ['a1', { kind: 'assistant-step', data: { status: 'running', blocks: [{ kind: 'text', text: 'x' }] } }],
+  ]), 'responding|0|0')
+  assert.equal(activity([
+    ['a1', { kind: 'assistant-step', data: { status: 'running', blocks: [{ kind: 'tool-call' }] } }],
+  ]), 'tool-input|0|0')
+  assert.equal(activity([
+    ['a1', { kind: 'assistant-step', data: { status: 'settled', blocks: [{ kind: 'text', text: 'x' }] } }],
+  ]), 'waiting|0|0')
+  assert.equal(activity([
+    ['t1', { kind: 'tool-call', data: { root: { kind: 'tool-result', content: [] } } }],
+  ]), 'waiting|0|0')
+  assert.equal(activity([]), 'waiting|0|0')
+})
+
 /* ------------------------------------------------------------------ */
 /* Prompt history and shortcut sheet                                   */
 /* ------------------------------------------------------------------ */
@@ -515,6 +546,48 @@ test('promptContextFromChat reads assistant text, tool output and prompts', () =
   assert.equal(stale.assistantFresh, false)
 })
 
+test('prompt pilot reads DSH 0.4 keyed Chat snapshots', () => {
+  const snapshot = {
+    order: ['u1', 't1', 'a1', 'u2'],
+    nodes: new Map([
+      ['u1', { kind: 'user', seq: 1, content: [{ type: 'text', text: '旧提示' }] }],
+      ['t1', { kind: 'tool-call', data: { root: { kind: 'tool-result', content: [{ type: 'text', text: 'Error: keyed boom' }] } } }],
+      ['a1', { kind: 'assistant-step', data: { status: 'settled', blocks: [{ kind: 'text', text: '键控回复已完成' }] } }],
+      ['u2', { kind: 'user', seq: 9, content: [{ type: 'text', text: '请继续' }] }],
+    ]),
+  }
+  const context = promptContextFromChat(snapshot)
+  assert.equal(context.assistantText, '键控回复已完成')
+  assert.equal(context.toolText, 'Error: keyed boom')
+  assert.equal(context.lastUserPrompt, '请继续')
+  assert.deepEqual(context.history, ['请继续', '旧提示'])
+  assert.equal(context.assistantFresh, false)
+  assert.equal(context.toolFresh, false)
+  assert.equal(latestAssistantText(snapshot), '键控回复已完成')
+  assert.equal(latestToolResultText(snapshot), 'Error: keyed boom')
+  assert.deepEqual(collectPromptHistory(chatSnapshotNodes(snapshot)), ['请继续', '旧提示'])
+
+  const running = {
+    order: ['a1'],
+    nodes: new Map([['a1', { kind: 'assistant-step', data: { status: 'running', blocks: [{ kind: 'text', text: '正在输出' }] } }]]),
+  }
+  assert.equal(latestAssistantText(running), '正在输出')
+  const nestedTool = {
+    order: ['t1'],
+    nodes: new Map([['t1', {
+      kind: 'tool-call',
+      data: {
+        root: {
+          kind: 'tool-result',
+          content: [],
+          subCalls: [{ kind: 'tool-result', content: [{ type: 'text', text: 'nested failure' }] }],
+        },
+      },
+    }]]),
+  }
+  assert.equal(latestToolResultText(nestedTool), 'nested failure')
+})
+
 test('shortcut sheet groups cover input, navigation and interface rows', () => {
   const dict = DICTIONARIES.zh
   const t = (key) => (dict[key] === undefined ? key : dict[key])
@@ -550,6 +623,97 @@ test('chat search keeps one row per Session and flattens snippets', () => {
   assert.ok(long[0].snippet.length <= 96)
 })
 
+test('chat search request preserves archived coverage for searchStream', () => {
+  assert.deepEqual(buildSessionSearchRequest('  plugin cache  '), { query: 'plugin cache', archived: 'include' })
+  assert.deepEqual(buildSessionSearchRequest(undefined), { query: '', archived: 'include' })
+})
+
+test('searchStream consumption merges batches and reads done.available', async () => {
+  const stream = async function* () {
+    yield { type: 'matches', items: [{ sessionId: 's1', snippet: 'first\nhit' }] }
+    yield { type: 'matches', items: [{ sessionId: 's1', snippet: 'duplicate' }, { sessionId: 's2', snippet: 'second hit' }] }
+    yield { type: 'matches', items: [] }
+    yield { type: 'done', hasMore: false, available: true, complete: true }
+  }
+  const snapshots = []
+  const rows = await consumeSessionSearch(stream(), undefined, (batch) => {
+    snapshots.push(batch.map((row) => [row.sessionId, row.snippet]))
+  }, 8)
+  assert.deepEqual(snapshots, [[['s1', 'first hit']], [['s1', 'first hit'], ['s2', 'second hit']]])
+  assert.deepEqual(rows.map((row) => row.sessionId), ['s1', 's2'])
+
+  const narrow = await consumeSessionSearch(stream(), undefined, () => {}, 1)
+  assert.deepEqual(narrow.map((row) => row.sessionId), ['s1'])
+
+  const unavailable = async function* () {
+    yield { type: 'matches', items: [{ sessionId: 's1', snippet: 'stale' }] }
+    yield { type: 'done', hasMore: false, available: false, complete: true }
+  }
+  const cleared = []
+  const none = await consumeSessionSearch(unavailable(), undefined, (batch) => cleared.push(batch), 8)
+  assert.deepEqual(none, [])
+  assert.deepEqual(cleared[cleared.length - 1], [])
+
+  assert.deepEqual(await consumeSessionSearch(undefined, undefined, () => {}), [])
+  assert.deepEqual(await consumeSessionSearch({}, undefined, () => {}), [])
+  const noise = async function* () {
+    yield null
+    yield { type: 'unknown' }
+    yield { type: 'matches', items: [{ sessionId: 's3', snippet: 'ok' }] }
+    yield { type: 'done', hasMore: false, available: true, complete: true }
+  }
+  assert.deepEqual((await consumeSessionSearch(noise(), undefined, () => {})).map((row) => row.sessionId), ['s3'])
+})
+
+test('searchStream cancellation stops before the next frame and closes the iterator', async () => {
+  const controller = new AbortController()
+  let nextCalls = 0
+  let closed = 0
+  const stream = {
+    [Symbol.asyncIterator]() {
+      let index = 0
+      const frames = [
+        { type: 'matches', items: [{ sessionId: 's1', snippet: 'first' }] },
+        { type: 'matches', items: [{ sessionId: 's2', snippet: 'second' }] },
+        { type: 'done', hasMore: false, available: true, complete: true },
+      ]
+      return {
+        async next() {
+          nextCalls += 1
+          const frame = frames[index]
+          index += 1
+          if (!frame) return { done: true, value: undefined }
+          return { done: false, value: frame }
+        },
+        async return() {
+          closed += 1
+          return { done: true, value: undefined }
+        },
+      }
+    },
+  }
+  const rows = await consumeSessionSearch(stream, controller.signal, (batch) => {
+    if (batch.length >= 1) controller.abort()
+  }, 8)
+  assert.equal(nextCalls, 1)
+  assert.equal(closed, 1)
+  assert.deepEqual(rows.map((row) => row.sessionId), ['s1'])
+})
+
+test('chatSnapshotNodes reads DSH 0.4 keyed nodes in display order with legacy fallback', () => {
+  const first = { kind: 'user', content: [{ type: 'text', text: 'first' }] }
+  const second = { kind: 'assistant-step', data: { status: 'settled', blocks: [] } }
+  const hidden = { kind: 'turn-tail', data: {} }
+  const nodes = new Map([['a', first], ['b', second], ['hidden', hidden]])
+  assert.deepEqual(chatSnapshotNodes({ order: ['b', 'a'], nodes }), [second, first])
+  assert.deepEqual(chatSnapshotNodes({ nodes }), [first, second, hidden])
+  const legacy = [{ kind: 'user' }, { kind: 'assistant' }]
+  assert.deepEqual(chatSnapshotNodes({ legacy: { nodes: legacy } }), legacy)
+  assert.deepEqual(chatSnapshotNodes(undefined), [])
+  assert.deepEqual(chatSnapshotNodes({}), [])
+  assert.deepEqual(chatSnapshotNodes({ order: ['a'], nodes: { get() { throw new Error('gone') } } }), [])
+})
+
 test('pinned sessions resolve titles and owning workspaces', () => {
   const rows = mapPinnedSessions({
     pinnedSessionIds: ['s1', 's2', 'missing'],
@@ -571,6 +735,28 @@ test('pinned sessions resolve titles and owning workspaces', () => {
   assert.deepEqual(mapPinnedSessions({ pinnedSessionIds: ['s1'], items: [] }, { byId: {} }), [])
 })
 
+test('DSH 0.4 WorkspaceView fields still drive pinned rows and timeline snapshots', () => {
+  const rows = mapPinnedSessions({
+    pinnedSessionIds: ['s1'],
+    items: [{
+      workspaceId: 'w1',
+      defaultEnvironmentId: 'e1',
+      path: 'F:\\project',
+      title: '环境工作区',
+      sessionIds: ['s1', 's2'],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-02T00:00:00.000Z',
+    }],
+  }, {
+    ids: ['s1', 's2'],
+    byId: {
+      s1: { updatedAt: 1000, projectionValues: { title: '置顶项' }, blank: false, running: false },
+      s2: { updatedAt: 2000, projectionValues: { title: '普通项' }, blank: false, running: false },
+    },
+  })
+  assert.deepEqual(rows, [{ sessionId: 's1', title: '置顶项', workspaceTitle: '环境工作区' }])
+})
+
 test('assistantTextForMessage finds the closing turn-tail blocks', () => {
   const snapshot = {
     nodes: new Map([
@@ -590,6 +776,20 @@ test('assistantTextForMessage finds the closing turn-tail blocks', () => {
   assert.equal(assistantTextForMessage(snapshot, 'm1'), 'Hello\nworld')
   assert.equal(assistantTextForMessage(snapshot, 'missing'), '')
   assert.equal(assistantTextForMessage(undefined, 'm1'), '')
+})
+
+test('assistantTextForMessage finds keyed assistant-step final messages', () => {
+  const snapshot = {
+    order: ['a1', 'a2', 'tail'],
+    nodes: new Map([
+      ['a1', { kind: 'assistant-step', data: { status: 'settled', finalNode: { messageId: 'm1' }, blocks: [{ kind: 'text', text: 'first answer' }] } }],
+      ['a2', { kind: 'assistant-step', data: { status: 'settled', finalNode: { messageId: 'm2' }, blocks: [{ kind: 'text', text: 'second answer' }] } }],
+      ['tail', { kind: 'turn-tail', data: { closing: { finalNode: { messageId: 'm2' }, blocks: [{ kind: 'text', text: 'second answer' }] } } }],
+    ]),
+  }
+  assert.equal(assistantTextForMessage(snapshot, 'm1'), 'first answer')
+  assert.equal(assistantTextForMessage(snapshot, 'm2'), 'second answer')
+  assert.equal(assistantTextForMessage(snapshot, 'm3'), '')
 })
 
 test('splitSpeechText preserves prose and bounds every chunk', () => {

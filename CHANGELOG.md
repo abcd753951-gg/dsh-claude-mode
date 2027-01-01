@@ -3,6 +3,14 @@
 All notable changes to `dsh-claude-mode` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [1.4.2] — 2027-01-01
+
+- 对齐 DeepSeek Harness 0.4.0-rc.2（Desktop，React 19 客户端）：`package.json` 的 `version` 升到 1.4.2、`engines.dsh` 由 `^0.3.0-rc.2` 升到 `^0.4.0-rc.2`，`src/client/04-components.js` 的 `VERSION` 与重新构建的 `client.js` 同步到 1.4.2。
+- 迁移会话全文搜索到 DSH 0.4 的流式接口：`src/client/04-components.js` 不再调用已移除的 `sessions.search(...)`，改为 `sessions.searchStream({ query, archived: 'include' }, signal)` 并按帧消费。每个 `matches` 批次增量合并、去重并最多显示 8 行；`done` 帧报告 `available`，部署没有全文索引时清空结果并安静降级；结束、失败、卸载或新查询会经 `AbortController` 中止并关闭 Remote 流；保留 240ms 防抖与 12 秒加载态收起。缺少 `searchStream`、`AbortController` 或传输失败时只让「聊天记录」分组缺席，不影响本地动作与置顶会话。
+- 补齐 0.4 键控 Chat 快照兼容：`ChatSnapshot.legacy` 已移除，新增 `chatSnapshotNodes` 优先按 `snapshot.order` + `snapshot.nodes.get()` 读取并保留旧 `legacy.nodes` 回退；提示词历史（运行条 ↑↓ 召回 / 命令面板历史分组）、Prompt Pilot 的助手/工具/用户上下文、运行条活动判定（运行中的 `tool-call` 根生命周期、流式 `assistant-step`）以及朗读按 `assistant-step.data.finalNode.messageId` 取正文均随之适配。
+- 核对 0.4 其它表面：`WorkspaceView.title/sessionIds`、`WorkspaceSnapshot.pinnedSessionIds` 与 `SessionSummary.updatedAt` 仍存在（Workspace 新增 `defaultEnvironmentId`/环境表与 `path` 语义调整，不影响本插件读取）；官方插槽名、`sidebar.panellist.actions` 回调形状、`conversation.chat.turnTail` 的 `TurnLocation`、`uiWorkspace.startSession/openSession`、`layout.toggleSidebar`、`theme`、`locale`、Host `llm.prepareCall` / `agents.get` 与侧栏 DOM 锚点均核对可用。
+- 验证：`npm run build:client`、`npm run check`、`npm test` **118/118** 通过（新增 9 项：searchStream 请求、批次合并与 `available: false` 清空、取消关闭迭代器、键控快照读取、键控活动判定、键控 Prompt Pilot 上下文、键控朗读正文查找、0.4 Workspace/Session 形状读取，以及构建产物使用 `searchStream` 且版本/engines 正确）；Chromium 夹具（临时端口 55317）`verifyTimeline()` pass、`verify()` **36/36**。本轮为源码对齐与夹具验证，未在 0.4.0-rc.2 桌面真机 GUI 中安装实测。
+
 ## [1.4.1] — 2026-12-15
 
 - 对齐 DeepSeek Harness 0.3.0-rc.2（Desktop）：`engines.dsh` 由 `^0.3.0-rc.1` 升到 `^0.3.0-rc.2`，`src/client/04-components.js` 的 `VERSION` 与客户端产物同步到 1.4.1；0.3.0-rc.1 → 0.3.0-rc.2 的唯一升级项是自动电脑操作从可选组合包移入内置插件设置（cua-bundle-retired），本插件未使用该组合包或相关配置，公开插槽/服务接口无变化；0.3.0-rc.2 桌面运行时该插件行 active，本地回归 109/109 通过。

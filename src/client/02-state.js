@@ -979,6 +979,42 @@ export function speechTextFromBlocks(blocks) {
 }
 
 /**
+ * Read a Chat snapshot's nodes in display order across Host shapes.
+ *
+ * DSH 0.4 removes `ChatSnapshot.legacy`: keyed nodes live in `snapshot.nodes`
+ * (with `snapshot.order` naming the render order) and are read through
+ * `get()`/`values()`. Older Hosts keep `legacy.nodes`. Both are read
+ * defensively so prompt history, prompt context and read-aloud stay alive.
+ *
+ * @param {object} snapshot - Chat snapshot.
+ * @returns {readonly object[]} Chat nodes in display order.
+ */
+export function chatSnapshotNodes(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') return []
+  try {
+    const order = snapshot.order
+    const nodes = snapshot.nodes
+    if (Array.isArray(order) && nodes && typeof nodes.get === 'function') {
+      const list = []
+      for (const key of order) {
+        const node = nodes.get(key)
+        if (node && typeof node === 'object') list.push(node)
+      }
+      if (list.length > 0) return list
+    }
+    if (nodes && typeof nodes.values === 'function') {
+      const values = nodes.values()
+      if (Array.isArray(values)) return values
+      if (values && typeof values[Symbol.iterator] === 'function') return Array.from(values)
+    }
+    const legacy = snapshot.legacy
+    return legacy && Array.isArray(legacy.nodes) ? legacy.nodes : []
+  } catch {
+    return []
+  }
+}
+
+/**
  * Read the prose of one finalized assistant message from the Chat snapshot.
  *
  * The assistant-actions slot only receives the durable `messageId`; the turn
@@ -1001,22 +1037,20 @@ export function assistantTextForMessage(snapshot, messageId) {
     }
     if (node.kind === 'assistant-step' || node.kind === 'assistant') {
       const data = node.data || {}
-      const id = data.messageId !== undefined ? data.messageId : node.messageId
-      if (id !== undefined && String(id) === wanted) return speechTextFromBlocks(data.blocks)
+      const finalNode = data.finalNode
+      // DSH 0.4 keys the durable message id under data.finalNode.
+      const id = data.messageId !== undefined
+        ? data.messageId
+        : finalNode && finalNode.messageId !== undefined ? finalNode.messageId : node.messageId
+      if (id !== undefined && String(id) === wanted) {
+        return speechTextFromBlocks(Array.isArray(data.blocks) ? data.blocks : node.blocks)
+      }
     }
     return ''
   }
 
   try {
-    const nodes = snapshot.nodes
-    if (nodes && typeof nodes.values === 'function') {
-      for (const node of nodes.values()) {
-        const text = matches(node)
-        if (text) return text
-      }
-    }
-    const legacy = snapshot.legacy && Array.isArray(snapshot.legacy.nodes) ? snapshot.legacy.nodes : []
-    for (const node of legacy) {
+    for (const node of chatSnapshotNodes(snapshot)) {
       const text = matches(node)
       if (text) return text
     }
@@ -1046,8 +1080,7 @@ export const PROMPT_PILOT_BUDGET = Object.freeze({
  */
 export function latestAssistantText(snapshot) {
   try {
-    const legacy = snapshot && snapshot.legacy
-    const nodes = legacy && Array.isArray(legacy.nodes) ? legacy.nodes : []
+    const nodes = chatSnapshotNodes(snapshot)
     for (let index = nodes.length - 1; index >= 0; index -= 1) {
       const node = nodes[index]
       if (!node || typeof node !== 'object') continue
@@ -1055,13 +1088,27 @@ export function latestAssistantText(snapshot) {
         const closing = node.data && node.data.closing
         const text = speechTextFromBlocks(closing && closing.blocks)
         if (text) return text
+        continue
       }
       if (node.kind === 'assistant-step' || node.kind === 'assistant') {
-        const blocks = (node.data && node.data.blocks) || node.blocks
+        const data = node.data || {}
+        // The running assistant-step is the streaming partial; prefer the
+        // finalized nodes above and fall through to it only as a fallback.
+        if (data.status === 'running') continue
+        const blocks = Array.isArray(data.blocks) ? data.blocks : node.blocks
         const text = speechTextFromBlocks(blocks)
         if (text) return text
       }
     }
+    for (let index = nodes.length - 1; index >= 0; index -= 1) {
+      const node = nodes[index]
+      if (!node || node.kind !== 'assistant-step') continue
+      const data = node.data || {}
+      if (data.status !== 'running') continue
+      const text = speechTextFromBlocks(Array.isArray(data.blocks) ? data.blocks : node.blocks)
+      if (text) return text
+    }
+    const legacy = snapshot && snapshot.legacy
     const partial = legacy && legacy.partial
     return speechTextFromBlocks(partial && partial.blocks) || ''
   } catch {
@@ -1077,23 +1124,51 @@ export function latestAssistantText(snapshot) {
  * @param {object} snapshot - Chat snapshot.
  * @returns {string} newest tool-result prose, or an empty string.
  */
+/** Read the newest text out of a ToolResultNode or nested subcall. */
+function toolCallBlockText(block) {
+  if (!block || typeof block !== 'object') return ''
+  if (block.kind === 'tool-result') {
+    const content = block.content
+    let text = Array.isArray(content) ? textFromContent(content) : ''
+    if (!text && typeof content === 'string') text = content
+    if (!text && block.error) {
+      text = String(block.error.reason || block.error.message || block.error.name || '')
+    }
+    if (text) return text
+  }
+  const children = Array.isArray(block.subCalls) ? block.subCalls : []
+  for (let index = children.length - 1; index >= 0; index -= 1) {
+    const text = toolCallBlockText(children[index])
+    if (text) return text
+  }
+  return ''
+}
+
+/** Read one legacy or DSH 0.4 tool node's result prose. */
+function toolNodeText(node) {
+  if (!node || typeof node !== 'object') return ''
+  if (node.kind === 'tool-call') {
+    // DSH 0.4 wraps a root tool lifecycle in data.root (tool-call node).
+    return toolCallBlockText(node.data && node.data.root)
+  }
+  if (node.kind !== 'tool-result' && node.kind !== 'tool' && node.kind !== 'tool-call-result') return ''
+  const blocks = (node.data && node.data.blocks) || node.blocks
+  let text = speechTextFromBlocks(blocks)
+  if (!text) {
+    const content = (node.data && (node.data.content || node.data.result)) || node.content
+    if (Array.isArray(content)) text = textFromContent(content)
+    else if (typeof content === 'string') text = content
+  }
+  if (!text && node.data && typeof node.data.text === 'string') text = node.data.text
+  if (!text && typeof node.text === 'string') text = node.text
+  return text
+}
+
 export function latestToolResultText(snapshot) {
   try {
-    const legacy = snapshot && snapshot.legacy
-    const nodes = legacy && Array.isArray(legacy.nodes) ? legacy.nodes : []
+    const nodes = chatSnapshotNodes(snapshot)
     for (let index = nodes.length - 1; index >= 0; index -= 1) {
-      const node = nodes[index]
-      if (!node || typeof node !== 'object') continue
-      if (node.kind !== 'tool-result' && node.kind !== 'tool' && node.kind !== 'tool-call-result') continue
-      const blocks = (node.data && node.data.blocks) || node.blocks
-      let text = speechTextFromBlocks(blocks)
-      if (!text) {
-        const content = (node.data && (node.data.content || node.data.result)) || node.content
-        if (Array.isArray(content)) text = textFromContent(content)
-        else if (typeof content === 'string') text = content
-      }
-      if (!text && node.data && typeof node.data.text === 'string') text = node.data.text
-      if (!text && typeof node.text === 'string') text = node.text
+      const text = toolNodeText(nodes[index])
       if (text) return String(text).slice(-1600)
     }
   } catch {
@@ -1112,8 +1187,7 @@ export function latestToolResultText(snapshot) {
  * @returns {{assistantText: string, toolText: string, history: string[], lastUserPrompt: string}}
  */
 export function promptContextFromChat(snapshot) {
-  const legacy = snapshot && snapshot.legacy
-  const nodes = legacy && Array.isArray(legacy.nodes) ? legacy.nodes : []
+  const nodes = chatSnapshotNodes(snapshot)
   let lastUserIndex = -1
   let lastAssistantIndex = -1
   let lastToolIndex = -1
@@ -1122,7 +1196,7 @@ export function promptContextFromChat(snapshot) {
     if (!node || typeof node !== 'object') continue
     if (node.kind === 'user' || node.kind === 'steering') lastUserIndex = index
     else if (node.kind === 'assistant' || node.kind === 'assistant-step' || node.kind === 'turn-tail') lastAssistantIndex = index
-    else if (node.kind === 'tool-result' || node.kind === 'tool' || node.kind === 'tool-call-result') lastToolIndex = index
+    else if (node.kind === 'tool-result' || node.kind === 'tool' || node.kind === 'tool-call-result' || node.kind === 'tool-call') lastToolIndex = index
   }
   const history = collectPromptHistory(nodes, 3).map(function (prompt) {
     return String(prompt).slice(0, PROMPT_PILOT_BUDGET.lastUser)
@@ -1179,6 +1253,84 @@ export function mapSessionSearchResults(items, limit = 8) {
     if (rows.length >= max) break
   }
   return rows
+}
+
+/**
+ * Build the DSH 0.4 streamed search request for one palette query.
+ *
+ * The removed unary `session/search` endpoint included archived Sessions, so
+ * the streamed request keeps `archived: 'include'` to preserve that coverage.
+ *
+ * @param {string} phrase - raw palette query.
+ * @returns {{query: string, archived: 'include'}} SessionSearchStreamRequest.
+ */
+export function buildSessionSearchRequest(phrase) {
+  return {
+    query: String(phrase == null ? '' : phrase).trim(),
+    archived: 'include',
+  }
+}
+
+/**
+ * Consume a DSH 0.4 `sessions.searchStream()` iterable into palette rows.
+ *
+ * `matches` frames carry ranked batches; the trailing `done` frame reports
+ * whether the deployment has an index (`available`) and whether coverage is
+ * complete. Rows are emitted after every non-empty batch so the palette can
+ * paint progressively, and cleared when the index is unavailable. A superseded
+ * request stops before pulling the next frame and closes the iterator, which
+ * closes the Remote stream. A malformed or missing stream degrades to [].
+ *
+ * @param {AsyncIterable<object>} stream - `sessions.searchStream()` result.
+ * @param {AbortSignal} signal - cancellation for a superseded search.
+ * @param {(rows: object[]) => void} onRows - receives each mapped snapshot.
+ * @param {number} limit - maximum palette rows.
+ * @returns {Promise<object[]>} final mapped rows ([] when unavailable).
+ */
+export const consumeSessionSearch = async function consumeSessionSearch(stream, signal, onRows, limit = 8) {
+  const emit = typeof onRows === 'function' ? onRows : function () {}
+  if (!stream || typeof stream[Symbol.asyncIterator] !== 'function') return []
+  const iterator = stream[Symbol.asyncIterator]()
+  let collected = []
+  let last = []
+  let available = true
+  let exhausted = false
+  try {
+    while (true) {
+      if (signal && signal.aborted) break
+      const step = await iterator.next()
+      if (!step || step.done) {
+        exhausted = true
+        break
+      }
+      const frame = step.value
+      if (!frame || typeof frame !== 'object') continue
+      if (frame.type === 'matches') {
+        const items = Array.isArray(frame.items) ? frame.items : []
+        if (items.length === 0) continue
+        collected = collected.concat(items)
+        last = mapSessionSearchResults(collected, limit)
+        emit(last)
+      } else if (frame.type === 'done') {
+        if (frame.available === false) {
+          available = false
+          collected = []
+          last = []
+          emit(last)
+        }
+        break
+      }
+    }
+  } finally {
+    if (!exhausted && typeof iterator.return === 'function') {
+      try {
+        await iterator.return()
+      } catch {
+        /* the Remote stream may already be closed */
+      }
+    }
+  }
+  return available ? last : []
 }
 
 /**
@@ -1286,7 +1438,7 @@ export function playCompletionChime() {
  * The Chat snapshot exposes finalized user/steering nodes, so Up/Down recall
  * can be rebuilt without touching the host editor.
  *
- * @param {readonly object[]} nodes - Chat legacy nodes in log order.
+ * @param {readonly object[]} nodes - Chat nodes (keyed or legacy) in log order.
  * @param {number} limit - maximum number of prompts to keep.
  * @returns {string[]} deduplicated prompt texts, newest first.
  */
